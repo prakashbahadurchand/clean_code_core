@@ -45,10 +45,7 @@ abstract interface class SecureStorageClient {
     AndroidOptions? aOptions,
   });
 
-  Future<void> deleteAll({
-    AppleOptions? iOptions,
-    AndroidOptions? aOptions,
-  });
+  Future<void> deleteAll({AppleOptions? iOptions, AndroidOptions? aOptions});
 
   Future<Map<String, String>> readAll({
     AppleOptions? iOptions,
@@ -69,8 +66,7 @@ class FlutterSecureStorageClient implements SecureStorageClient {
     required String key,
     AppleOptions? iOptions,
     AndroidOptions? aOptions,
-  }) =>
-      _storage.read(key: key, iOptions: iOptions, aOptions: aOptions);
+  }) => _storage.read(key: key, iOptions: iOptions, aOptions: aOptions);
 
   @override
   Future<void> write({
@@ -78,35 +74,29 @@ class FlutterSecureStorageClient implements SecureStorageClient {
     required String? value,
     AppleOptions? iOptions,
     AndroidOptions? aOptions,
-  }) =>
-      _storage.write(
-        key: key,
-        value: value,
-        iOptions: iOptions,
-        aOptions: aOptions,
-      );
+  }) => _storage.write(
+    key: key,
+    value: value,
+    iOptions: iOptions,
+    aOptions: aOptions,
+  );
 
   @override
   Future<void> delete({
     required String key,
     AppleOptions? iOptions,
     AndroidOptions? aOptions,
-  }) =>
-      _storage.delete(key: key, iOptions: iOptions, aOptions: aOptions);
+  }) => _storage.delete(key: key, iOptions: iOptions, aOptions: aOptions);
 
   @override
-  Future<void> deleteAll({
-    AppleOptions? iOptions,
-    AndroidOptions? aOptions,
-  }) =>
+  Future<void> deleteAll({AppleOptions? iOptions, AndroidOptions? aOptions}) =>
       _storage.deleteAll(iOptions: iOptions, aOptions: aOptions);
 
   @override
   Future<Map<String, String>> readAll({
     AppleOptions? iOptions,
     AndroidOptions? aOptions,
-  }) =>
-      _storage.readAll(iOptions: iOptions, aOptions: aOptions);
+  }) => _storage.readAll(iOptions: iOptions, aOptions: aOptions);
 }
 
 /// Secure key/value facade with safe platform defaults.
@@ -118,7 +108,7 @@ class FlutterSecureStorageClient implements SecureStorageClient {
 /// scan annotations inside dependency packages.
 class CleanCodeSecureStorage implements SecureStorage {
   const CleanCodeSecureStorage([SecureStorageClient? client])
-      : _client = client ?? const FlutterSecureStorageClient();
+    : _client = client ?? const FlutterSecureStorageClient();
 
   final SecureStorageClient _client;
 
@@ -131,36 +121,26 @@ class CleanCodeSecureStorage implements SecureStorage {
   );
 
   @override
-  Future<String?> read(String key) => _client.read(
-        key: key,
-        aOptions: androidOptions,
-        iOptions: iosOptions,
-      );
+  Future<String?> read(String key) =>
+      _client.read(key: key, aOptions: androidOptions, iOptions: iosOptions);
 
   @override
   Future<void> write(String key, String? value) => _client.write(
-        key: key,
-        value: value,
-        aOptions: androidOptions,
-        iOptions: iosOptions,
-      );
+    key: key,
+    value: value,
+    aOptions: androidOptions,
+    iOptions: iosOptions,
+  );
 
   @override
-  Future<void> delete(String key) => _client.delete(
-        key: key,
-        aOptions: androidOptions,
-        iOptions: iosOptions,
-      );
+  Future<void> delete(String key) =>
+      _client.delete(key: key, aOptions: androidOptions, iOptions: iosOptions);
 
   @override
-  Future<void> deleteAll() => _client.deleteAll(
-        aOptions: androidOptions,
-        iOptions: iosOptions,
-      );
+  Future<void> deleteAll() =>
+      _client.deleteAll(aOptions: androidOptions, iOptions: iosOptions);
 
   @override
-  Future<Map<String, String>> readAll() => _client.readAll(
-        aOptions: androidOptions,
-        iOptions: iosOptions,
-      );
+  Future<Map<String, String>> readAll() =>
+      _client.readAll(aOptions: androidOptions, iOptions: iosOptions);
 }

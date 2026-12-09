@@ -3,11 +3,14 @@ import 'package:clean_code_core/clean_code_core.dart' hide test;
 import 'package:flutter_test/flutter_test.dart';
 
 class _TestPaginatedCubit extends PaginatedCubit<String, String> {
-  final Future<Result<List<String>>> Function(int pageKey, String query, String? filter) onFetch;
+  final Future<Result<List<String>>> Function(
+    int pageKey,
+    String query,
+    String? filter,
+  )
+  onFetch;
 
-  _TestPaginatedCubit({
-    required this.onFetch,
-  }) : super(pageSize: 2);
+  _TestPaginatedCubit({required this.onFetch}) : super(pageSize: 2);
 
   @override
   Future<Result<List<String>>> fetchPageData({

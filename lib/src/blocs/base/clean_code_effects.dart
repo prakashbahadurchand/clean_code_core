@@ -49,7 +49,8 @@ abstract interface class CleanCodeEffectEmitter {
 }
 
 /// Callback signature for handling [CleanCodeEffect] instances.
-typedef EffectHandler = void Function(BuildContext context, CleanCodeEffect effect);
+typedef EffectHandler =
+    void Function(BuildContext context, CleanCodeEffect effect);
 
 /// A widget that listens to the `effectStream` of a [BaseCubit] or [BaseBloc] and fires
 /// one-shot side-effects (toasts, navigation, dialogs) without polluting BLoC state.
@@ -109,7 +110,8 @@ class CleanCodeEffectListener extends StatefulWidget {
   }
 
   @override
-  State<CleanCodeEffectListener> createState() => _CleanCodeEffectListenerState();
+  State<CleanCodeEffectListener> createState() =>
+      _CleanCodeEffectListenerState();
 }
 
 class _CleanCodeEffectListenerState extends State<CleanCodeEffectListener> {

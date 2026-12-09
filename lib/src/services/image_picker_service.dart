@@ -7,10 +7,8 @@ import 'permission_service.dart';
 /// Permission-aware wrapper around [ImagePicker] returning [FutureResult].
 class ImagePickerService {
   /// Creates an [ImagePickerService].
-  ImagePickerService(
-    this._permissionService, {
-    ImagePicker? picker,
-  }) : _picker = picker ?? ImagePicker();
+  ImagePickerService(this._permissionService, {ImagePicker? picker})
+    : _picker = picker ?? ImagePicker();
 
   final PermissionService _permissionService;
   final ImagePicker _picker;

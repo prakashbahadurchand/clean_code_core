@@ -43,6 +43,8 @@ A production-grade, enterprise sample application demonstrating the complete cap
 * 🗺️ **Type-Safe Navigation**:
   * `AutoRoute` with route guards (`ExampleAuthGuard`).
   * Splash screen dynamic routing based on session tokens and onboarding state.
+* 📊 **Enterprise Admin Dashboard** (`features/admin/`):
+  * Adaptive `AdminPanelScaffold` with collapsible sidebar, RBAC navigation (`AdminNavItem`), `MetricCard`, `DataTableCard`, and `ResponsiveGrid`.
 
 ---
 
@@ -135,6 +137,9 @@ example/lib/
     │       ├── blocs/
     │       ├── pages/
     │       └── widgets/
+    ├── admin/                             # Adaptive Admin Panel, Analytics, Orders & Settings
+    │   └── presentation/
+    │       └── pages/
     └── common/                            # Universal utility screens used across features
         ├── data/
         │   ├── datasources/
@@ -162,8 +167,11 @@ flutter analyze
 # Analyze Core Engine
 cd .. && flutter analyze
 
-# Run Full Test Suite
-flutter test
+# Run Root Package Tests (107 tests)
+cd .. && flutter test
+
+# Run Example Test Suite (28 tests)
+cd example && flutter test
 ```
 
 ---

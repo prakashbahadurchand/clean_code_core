@@ -10,7 +10,7 @@ abstract class NetworkInfo {
 class NetworkInfoImpl implements NetworkInfo {
   /// Creates a [NetworkInfoImpl] with an optional [InternetConnection] instance.
   NetworkInfoImpl([InternetConnection? connectionChecker])
-      : _connectionChecker = connectionChecker ?? InternetConnection();
+    : _connectionChecker = connectionChecker ?? InternetConnection();
 
   final InternetConnection _connectionChecker;
 

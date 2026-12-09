@@ -19,14 +19,14 @@ class SavedAccount {
 
   /// Deserializes a [SavedAccount] from JSON.
   factory SavedAccount.fromJson(Map<String, dynamic> json) => SavedAccount(
-        id: json['id'] as String,
-        email: json['email'] as String,
-        accessToken: json['accessToken'] as String,
-        refreshToken: json['refreshToken'] as String,
-        username: json['username'] as String?,
-        displayName: json['displayName'] as String?,
-        avatarUrl: json['avatarUrl'] as String?,
-      );
+    id: json['id'] as String,
+    email: json['email'] as String,
+    accessToken: json['accessToken'] as String,
+    refreshToken: json['refreshToken'] as String,
+    username: json['username'] as String?,
+    displayName: json['displayName'] as String?,
+    avatarUrl: json['avatarUrl'] as String?,
+  );
 
   final String id;
   final String email;
@@ -38,14 +38,14 @@ class SavedAccount {
 
   /// Serializes this account to JSON.
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'email': email,
-        'accessToken': accessToken,
-        'refreshToken': refreshToken,
-        'username': username,
-        'displayName': displayName,
-        'avatarUrl': avatarUrl,
-      };
+    'id': id,
+    'email': email,
+    'accessToken': accessToken,
+    'refreshToken': refreshToken,
+    'username': username,
+    'displayName': displayName,
+    'avatarUrl': avatarUrl,
+  };
 }
 
 /// Manages persisting and switching between multiple [SavedAccount] sessions

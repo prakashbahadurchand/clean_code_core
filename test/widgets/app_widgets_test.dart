@@ -6,7 +6,9 @@ void main() {
   Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 
   group('Reusable App* Widgets', () {
-    testWidgets('AppButton renders label, icon, and loading state', (tester) async {
+    testWidgets('AppButton renders label, icon, and loading state', (
+      tester,
+    ) async {
       var tapped = false;
       await tester.pumpWidget(
         wrap(

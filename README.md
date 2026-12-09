@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![Clean Architecture](https://img.shields.io/badge/Architecture-Clean%20%26%20SOLID-success?style=for-the-badge)](#-clean-architecture-principles)
 
-**`clean_code_core`** is an ultimate, enterprise-grade multi-app core engine and hybrid Flutter package framework. Built on **Clean Architecture**, **SOLID principles**, and **zero-boilerplate reactive workflows**, it serves as a plug-and-play architectural foundation across all production Flutter applications. 🏗️⚡
+**`clean_code_core`** is an enterprise-grade, **pure Flutter pub.dev package** built on **Clean Architecture**, **SOLID principles**, and **zero-boilerplate reactive workflows**. It serves as a plug-and-play architectural foundation across all production Flutter applications. 🏗️⚡
 
 ---
 
@@ -24,6 +24,7 @@
   - [🪟 8. UI Components & Overlays (`Toast`, `LoadingOverlay`, `FilePreview`)](#-8-ui-components--overlays-toast-loadingoverlay-filepreview)
   - [🧪 9. Mock Data Generator (`Fake`)](#-9-mock-data-generator-fake)
   - [🪄 10. Extensions & Helpers](#-10-extensions--helpers)
+  - [🧰 11. Services, Storage & Network Extras](#-11-services-storage--network-extras)
 - [📱 Example Application](#-example-application)
 - [📄 License & Authors](#-license--authors)
 
@@ -50,8 +51,7 @@ Add `clean_code_core` to your `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  clean_code_core:
-    path: ../clean_code_core # Or pub version
+  clean_code_core: ^1.0.16
 ```
 
 Run pub get:
@@ -77,18 +77,19 @@ lib/
       ├── blocs/       ⚡ Base BLoC/Cubit, Paging, Theme, Locale, AppEvent
       ├── devtools/    🛠️ DevTools Dialog, Floating Dock, Network/Storage Inspectors
       ├── di/          💉 GetIt & Injectable DI Helpers
-      ├── extensions/  🪄 Context, String, Int, DateTime, Collection extensions
+      ├── extensions/  🪄 Context, String, Int, Num, DateTime, Collection extensions
       ├── fake_data/   🧪 Comprehensive Mock & Placeholder Generator (`Fake`)
       ├── firebase/    🔥 Crashlytics, Analytics, Cloud Messaging, Distribution
       ├── form/        📝 Reactive Form Engine, Fields Suite, Validators, Widgets
       ├── loggers/     🪵 Ansi Color Loggers (REST, GraphQL, Supabase, Flutter)
-      ├── network/     🌐 Result<T>, Failure, NetworkException
-      ├── plugins/     🔌 Native Method Channels & Platform Interface
-      ├── routing/     🗺️ FpRouter & Route Guards
-      ├── theme/       🎨 AppThemeBuilder, AppColors, AppSpacing, AppRadii
+      ├── network/     🌐 Result<T>, Failure, AuthInterceptor, DioClient, NetworkInfo, GraphQLLoggerLink
+      ├── routing/     🗺️ CleanCodeRouteGuard & CleanCodeRouteObserver
+      ├── services/    🛎️ PermissionService, ImagePickerService, FilePickerService, LocalNotificationService
+      ├── storage/     🔐 SecureStorage, CleanCodeStorageKeys, AccountSwitcherService
+      ├── theme/       🎨 AppThemeBuilder, AppSizes, IftaBoxInputBorder
       ├── typedefs/    🏷️ Common Functional & Callback Type Aliases
       ├── utilities/   🧰 Debouncer, In-App Review, In-App Update, ColorUtils
-      └── widgets/     🪟 Toast, LoadingOverlay, Shimmer, InAppWebView, FilePreview
+      └── widgets/     🪟 AppButton, AppCard, AppAvatar, Dialogs, BottomSheet, Toast, LoadingOverlay, FilePreview
 ```
 
 ---
@@ -445,7 +446,26 @@ DateTime.now().toIsoDateString(); // '2026-08-26'
 DateTime.now().toReadableDate(); // 'Aug 26, 2026'
 DateTime.now().subtract(const Duration(minutes: 5)).toTimeAgo(); // '5 minutes ago'
 DateTime.now().isToday; // true
+
+// Num Layout & Formatting Extensions
+16.height; // SizedBox(height: 16)
+12.padAll; // EdgeInsets.all(12)
+12.borderRadius; // BorderRadius.circular(12)
+300.ms; // Duration(milliseconds: 300)
+1250.compact; // '1.3K'
 ```
+
+---
+
+### 🧰 11. Services, Storage & Network Extras
+
+Ready-to-inject building blocks for every production app:
+
+* 🔐 **Networking**: `DioClient.create(...)`, `AuthInterceptor` (with `SecureStorage` token attachment & 401 refresh hook), `NetworkInfoImpl`, and `GraphQLLoggerLink`.
+* 🔄 **Multi-Account Storage**: `AccountSwitcherService` & `SavedAccount` backed by `SecureStorage`.
+* 🛎️ **Platform Services**: `PermissionService`, `ImagePickerService`, `FilePickerService`, and `LocalNotificationService`.
+* 🪟 **UI Primitives**: `AppButton`, `AppIconButton`, `AppCard`, `AppAvatar`, `AppKeyValueRow`, `AppEmptyState`, `AppErrorView`, `AppResponsiveBuilder`, `AppSectionHeader`, `showAppConfirmDialog`, `showAppInfoDialog`, `showAppPromptDialog`, and `showAppBottomSheet`.
+* 🎨 **Design Tokens**: `AppSizes` and `IftaBoxInputBorder` (In-Field Top-Aligned floating labels).
 
 ---
 

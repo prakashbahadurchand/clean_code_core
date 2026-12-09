@@ -21,10 +21,7 @@ Future<String?> showAppPromptDialog(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (message != null) ...[
-              Text(message),
-              const SizedBox(height: 12),
-            ],
+            if (message != null) ...[Text(message), const SizedBox(height: 12)],
             TextField(
               controller: controller,
               autofocus: true,

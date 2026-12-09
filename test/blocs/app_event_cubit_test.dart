@@ -8,17 +8,20 @@ class _TestEvent extends AppEvent {
 
 void main() {
   group('AppEventCubit', () {
-    test('initial state is null and notifyChanged emits AppEventState', () async {
-      final cubit = AppEventCubit();
-      expect(cubit.state, isNull);
+    test(
+      'initial state is null and notifyChanged emits AppEventState',
+      () async {
+        final cubit = AppEventCubit();
+        expect(cubit.state, isNull);
 
-      const event = _TestEvent('profile_updated');
-      cubit.notifyChanged(event);
+        const event = _TestEvent('profile_updated');
+        cubit.notifyChanged(event);
 
-      expect(cubit.state, isNotNull);
-      expect(cubit.state!.event, event);
+        expect(cubit.state, isNotNull);
+        expect(cubit.state!.event, event);
 
-      await cubit.close();
-    });
+        await cubit.close();
+      },
+    );
   });
 }

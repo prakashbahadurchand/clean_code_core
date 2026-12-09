@@ -37,7 +37,8 @@ import 'ui_state.dart';
 ///   }
 /// }
 /// ```
-abstract class BaseBloc<E, S> extends Bloc<E, S> implements CleanCodeEffectEmitter {
+abstract class BaseBloc<E, S> extends Bloc<E, S>
+    implements CleanCodeEffectEmitter {
   BaseBloc(super.initialState);
 
   final StreamController<CleanCodeEffect> _effectController =

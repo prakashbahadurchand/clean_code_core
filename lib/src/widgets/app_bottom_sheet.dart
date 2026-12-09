@@ -38,9 +38,9 @@ Future<T?> showAppBottomSheet<T>(
             if (title != null) ...[
               Text(
                 title,
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(
+                  sheetContext,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: AppSizes.md),
             ],

@@ -5,11 +5,7 @@ import '../theme/app_sizes.dart';
 /// Horizontal key-value row with muted label and bold right-aligned value.
 class AppKeyValueRow extends StatelessWidget {
   /// Creates an [AppKeyValueRow].
-  const AppKeyValueRow({
-    super.key,
-    required this.label,
-    required this.value,
-  });
+  const AppKeyValueRow({super.key, required this.label, required this.value});
 
   final String label;
   final String value;

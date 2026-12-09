@@ -68,17 +68,20 @@ void main() {
       );
     });
 
-    test('does not attach Authorization header when token is missing', () async {
-      final options = RequestOptions(path: '/public');
-      final handler = _FakeRequestHandler();
+    test(
+      'does not attach Authorization header when token is missing',
+      () async {
+        final options = RequestOptions(path: '/public');
+        final handler = _FakeRequestHandler();
 
-      await interceptor.onRequest(options, handler);
+        await interceptor.onRequest(options, handler);
 
-      expect(
-        handler.forwardedOptions?.headers.containsKey('Authorization'),
-        isFalse,
-      );
-    });
+        expect(
+          handler.forwardedOptions?.headers.containsKey('Authorization'),
+          isFalse,
+        );
+      },
+    );
 
     test('deletes token and invokes onUnauthorized on 401', () async {
       await storage.write(CleanCodeStorageKeys.accessToken, 'expired-token');
@@ -112,10 +115,7 @@ void main() {
 
       expect(client.client.options.baseUrl, 'https://api.example.com');
       expect(client.client.options.headers['X-App'], 'clean_code_core');
-      expect(
-        client.client.options.headers['Accept'],
-        'application/json',
-      );
+      expect(client.client.options.headers['Accept'], 'application/json');
     });
   });
 }

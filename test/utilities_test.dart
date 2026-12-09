@@ -64,17 +64,25 @@ void main() {
       expect(c1, isA<Color>());
     });
 
-    test('CleanCodeColorUtils static methods produce stable non-null colors', () {
-      final c1 = CleanCodeColorUtils.generateColorFromString('Test User');
-      final c2 = CleanCodeColorUtils.generateColorFromString('Test User');
-      final full = CleanCodeColorUtils.generateColorFromStringFull('Softix Info');
-      final shade = CleanCodeColorUtils.generateShadeVariant(Colors.blue, 0.5);
+    test(
+      'CleanCodeColorUtils static methods produce stable non-null colors',
+      () {
+        final c1 = CleanCodeColorUtils.generateColorFromString('Test User');
+        final c2 = CleanCodeColorUtils.generateColorFromString('Test User');
+        final full = CleanCodeColorUtils.generateColorFromStringFull(
+          'Softix Info',
+        );
+        final shade = CleanCodeColorUtils.generateShadeVariant(
+          Colors.blue,
+          0.5,
+        );
 
-      expect(c1, equals(c2));
-      expect(c1, isA<Color>());
-      expect(full, isA<Color>());
-      expect(shade, isA<Color>());
-    });
+        expect(c1, equals(c2));
+        expect(c1, isA<Color>());
+        expect(full, isA<Color>());
+        expect(shade, isA<Color>());
+      },
+    );
   });
 
   group('Fake Data Generator', () {
@@ -122,7 +130,9 @@ void main() {
 
         // Factory
         var count = 0;
-        CleanCodeDI.registerFactory<ServiceA>(() => ServiceA('Factory ${++count}'));
+        CleanCodeDI.registerFactory<ServiceA>(
+          () => ServiceA('Factory ${++count}'),
+        );
         expect(inject<ServiceA>().name, equals('Factory 1'));
         expect(inject<ServiceA>().name, equals('Factory 2'));
 
