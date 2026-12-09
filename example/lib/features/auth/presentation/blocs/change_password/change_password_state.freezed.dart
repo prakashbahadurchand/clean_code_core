@@ -26,16 +26,21 @@ $ChangePasswordStateCopyWith<ChangePasswordState> get copyWith => _$ChangePasswo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChangePasswordState&&(identical(other.currentPassword, currentPassword) || other.currentPassword == currentPassword)&&(identical(other.newPassword, newPassword) || other.newPassword == newPassword)&&(identical(other.confirmPassword, confirmPassword) || other.confirmPassword == confirmPassword)&&(identical(other.isCurrentPasswordObscured, isCurrentPasswordObscured) || other.isCurrentPasswordObscured == isCurrentPasswordObscured)&&(identical(other.isNewPasswordObscured, isNewPasswordObscured) || other.isNewPasswordObscured == isNewPasswordObscured)&&(identical(other.isConfirmPasswordObscured, isConfirmPasswordObscured) || other.isConfirmPasswordObscured == isConfirmPasswordObscured)&&(identical(other.status, status) || other.status == status));
+  final _this = this as ChangePasswordState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChangePasswordState&&(identical(other.currentPassword, _this.currentPassword) || other.currentPassword == _this.currentPassword)&&(identical(other.newPassword, _this.newPassword) || other.newPassword == _this.newPassword)&&(identical(other.confirmPassword, _this.confirmPassword) || other.confirmPassword == _this.confirmPassword)&&(identical(other.isCurrentPasswordObscured, _this.isCurrentPasswordObscured) || other.isCurrentPasswordObscured == _this.isCurrentPasswordObscured)&&(identical(other.isNewPasswordObscured, _this.isNewPasswordObscured) || other.isNewPasswordObscured == _this.isNewPasswordObscured)&&(identical(other.isConfirmPasswordObscured, _this.isConfirmPasswordObscured) || other.isConfirmPasswordObscured == _this.isConfirmPasswordObscured)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,currentPassword,newPassword,confirmPassword,isCurrentPasswordObscured,isNewPasswordObscured,isConfirmPasswordObscured,status);
+int get hashCode {
+  final _this = this as ChangePasswordState;
+  return Object.hash(runtimeType,_this.currentPassword,_this.newPassword,_this.confirmPassword,_this.isCurrentPasswordObscured,_this.isNewPasswordObscured,_this.isConfirmPasswordObscured,_this.status);
+}
 
 @override
 String toString() {
-  return 'ChangePasswordState(currentPassword: $currentPassword, newPassword: $newPassword, confirmPassword: $confirmPassword, isCurrentPasswordObscured: $isCurrentPasswordObscured, isNewPasswordObscured: $isNewPasswordObscured, isConfirmPasswordObscured: $isConfirmPasswordObscured, status: $status)';
+  final _this = this as ChangePasswordState;
+  return 'ChangePasswordState(currentPassword: ${_this.currentPassword}, newPassword: ${_this.newPassword}, confirmPassword: ${_this.confirmPassword}, isCurrentPasswordObscured: ${_this.isCurrentPasswordObscured}, isNewPasswordObscured: ${_this.isNewPasswordObscured}, isConfirmPasswordObscured: ${_this.isConfirmPasswordObscured}, status: ${_this.status})';
 }
 
 
@@ -234,16 +239,18 @@ _$ChangePasswordStateCopyWith<_ChangePasswordState> get copyWith => __$ChangePas
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChangePasswordState&&(identical(other.currentPassword, currentPassword) || other.currentPassword == currentPassword)&&(identical(other.newPassword, newPassword) || other.newPassword == newPassword)&&(identical(other.confirmPassword, confirmPassword) || other.confirmPassword == confirmPassword)&&(identical(other.isCurrentPasswordObscured, isCurrentPasswordObscured) || other.isCurrentPasswordObscured == isCurrentPasswordObscured)&&(identical(other.isNewPasswordObscured, isNewPasswordObscured) || other.isNewPasswordObscured == isNewPasswordObscured)&&(identical(other.isConfirmPasswordObscured, isConfirmPasswordObscured) || other.isConfirmPasswordObscured == isConfirmPasswordObscured)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChangePasswordState&&(identical(other.currentPassword, currentPassword) || other.currentPassword == currentPassword)&&(identical(other.newPassword, newPassword) || other.newPassword == newPassword)&&(identical(other.confirmPassword, confirmPassword) || other.confirmPassword == confirmPassword)&&(identical(other.isCurrentPasswordObscured, isCurrentPasswordObscured) || other.isCurrentPasswordObscured == isCurrentPasswordObscured)&&(identical(other.isNewPasswordObscured, isNewPasswordObscured) || other.isNewPasswordObscured == isNewPasswordObscured)&&(identical(other.isConfirmPasswordObscured, isConfirmPasswordObscured) || other.isConfirmPasswordObscured == isConfirmPasswordObscured)&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,currentPassword,newPassword,confirmPassword,isCurrentPasswordObscured,isNewPasswordObscured,isConfirmPasswordObscured,status);
+int get hashCode {
+    return Object.hash(runtimeType,currentPassword,newPassword,confirmPassword,isCurrentPasswordObscured,isNewPasswordObscured,isConfirmPasswordObscured,status);
+}
 
 @override
 String toString() {
-  return 'ChangePasswordState(currentPassword: $currentPassword, newPassword: $newPassword, confirmPassword: $confirmPassword, isCurrentPasswordObscured: $isCurrentPasswordObscured, isNewPasswordObscured: $isNewPasswordObscured, isConfirmPasswordObscured: $isConfirmPasswordObscured, status: $status)';
+    return 'ChangePasswordState(currentPassword: $currentPassword, newPassword: $newPassword, confirmPassword: $confirmPassword, isCurrentPasswordObscured: $isCurrentPasswordObscured, isNewPasswordObscured: $isNewPasswordObscured, isConfirmPasswordObscured: $isConfirmPasswordObscured, status: $status)';
 }
 
 

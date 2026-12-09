@@ -26,16 +26,21 @@ $LoginStateCopyWith<LoginState> get copyWith => _$LoginStateCopyWithImpl<LoginSt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginState&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.rememberMe, rememberMe) || other.rememberMe == rememberMe)&&(identical(other.isPasswordObscured, isPasswordObscured) || other.isPasswordObscured == isPasswordObscured)&&(identical(other.status, status) || other.status == status));
+  final _this = this as LoginState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginState&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.password, _this.password) || other.password == _this.password)&&(identical(other.rememberMe, _this.rememberMe) || other.rememberMe == _this.rememberMe)&&(identical(other.isPasswordObscured, _this.isPasswordObscured) || other.isPasswordObscured == _this.isPasswordObscured)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,email,password,rememberMe,isPasswordObscured,status);
+int get hashCode {
+  final _this = this as LoginState;
+  return Object.hash(runtimeType,_this.email,_this.password,_this.rememberMe,_this.isPasswordObscured,_this.status);
+}
 
 @override
 String toString() {
-  return 'LoginState(email: $email, password: $password, rememberMe: $rememberMe, isPasswordObscured: $isPasswordObscured, status: $status)';
+  final _this = this as LoginState;
+  return 'LoginState(email: ${_this.email}, password: ${_this.password}, rememberMe: ${_this.rememberMe}, isPasswordObscured: ${_this.isPasswordObscured}, status: ${_this.status})';
 }
 
 
@@ -230,16 +235,18 @@ _$LoginStateCopyWith<_LoginState> get copyWith => __$LoginStateCopyWithImpl<_Log
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoginState&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.rememberMe, rememberMe) || other.rememberMe == rememberMe)&&(identical(other.isPasswordObscured, isPasswordObscured) || other.isPasswordObscured == isPasswordObscured)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoginState&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.rememberMe, rememberMe) || other.rememberMe == rememberMe)&&(identical(other.isPasswordObscured, isPasswordObscured) || other.isPasswordObscured == isPasswordObscured)&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,email,password,rememberMe,isPasswordObscured,status);
+int get hashCode {
+    return Object.hash(runtimeType,email,password,rememberMe,isPasswordObscured,status);
+}
 
 @override
 String toString() {
-  return 'LoginState(email: $email, password: $password, rememberMe: $rememberMe, isPasswordObscured: $isPasswordObscured, status: $status)';
+    return 'LoginState(email: $email, password: $password, rememberMe: $rememberMe, isPasswordObscured: $isPasswordObscured, status: $status)';
 }
 
 

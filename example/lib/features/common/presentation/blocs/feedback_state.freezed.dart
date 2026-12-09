@@ -26,16 +26,21 @@ $FeedbackStateCopyWith<FeedbackState> get copyWith => _$FeedbackStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FeedbackState&&(identical(other.email, email) || other.email == email)&&(identical(other.feedback, feedback) || other.feedback == feedback)&&(identical(other.status, status) || other.status == status));
+  final _this = this as FeedbackState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FeedbackState&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.feedback, _this.feedback) || other.feedback == _this.feedback)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,email,feedback,status);
+int get hashCode {
+  final _this = this as FeedbackState;
+  return Object.hash(runtimeType,_this.email,_this.feedback,_this.status);
+}
 
 @override
 String toString() {
-  return 'FeedbackState(email: $email, feedback: $feedback, status: $status)';
+  final _this = this as FeedbackState;
+  return 'FeedbackState(email: ${_this.email}, feedback: ${_this.feedback}, status: ${_this.status})';
 }
 
 
@@ -226,16 +231,18 @@ _$FeedbackStateCopyWith<_FeedbackState> get copyWith => __$FeedbackStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FeedbackState&&(identical(other.email, email) || other.email == email)&&(identical(other.feedback, feedback) || other.feedback == feedback)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FeedbackState&&(identical(other.email, email) || other.email == email)&&(identical(other.feedback, feedback) || other.feedback == feedback)&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,email,feedback,status);
+int get hashCode {
+    return Object.hash(runtimeType,email,feedback,status);
+}
 
 @override
 String toString() {
-  return 'FeedbackState(email: $email, feedback: $feedback, status: $status)';
+    return 'FeedbackState(email: $email, feedback: $feedback, status: $status)';
 }
 
 

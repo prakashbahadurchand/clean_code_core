@@ -26,16 +26,21 @@ $EmailVerificationStateCopyWith<EmailVerificationState> get copyWith => _$EmailV
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EmailVerificationState&&(identical(other.otpCode, otpCode) || other.otpCode == otpCode)&&(identical(other.email, email) || other.email == email)&&(identical(other.resendCountdown, resendCountdown) || other.resendCountdown == resendCountdown)&&(identical(other.canResend, canResend) || other.canResend == canResend)&&(identical(other.status, status) || other.status == status));
+  final _this = this as EmailVerificationState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EmailVerificationState&&(identical(other.otpCode, _this.otpCode) || other.otpCode == _this.otpCode)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.resendCountdown, _this.resendCountdown) || other.resendCountdown == _this.resendCountdown)&&(identical(other.canResend, _this.canResend) || other.canResend == _this.canResend)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,otpCode,email,resendCountdown,canResend,status);
+int get hashCode {
+  final _this = this as EmailVerificationState;
+  return Object.hash(runtimeType,_this.otpCode,_this.email,_this.resendCountdown,_this.canResend,_this.status);
+}
 
 @override
 String toString() {
-  return 'EmailVerificationState(otpCode: $otpCode, email: $email, resendCountdown: $resendCountdown, canResend: $canResend, status: $status)';
+  final _this = this as EmailVerificationState;
+  return 'EmailVerificationState(otpCode: ${_this.otpCode}, email: ${_this.email}, resendCountdown: ${_this.resendCountdown}, canResend: ${_this.canResend}, status: ${_this.status})';
 }
 
 
@@ -230,16 +235,18 @@ _$EmailVerificationStateCopyWith<_EmailVerificationState> get copyWith => __$Ema
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EmailVerificationState&&(identical(other.otpCode, otpCode) || other.otpCode == otpCode)&&(identical(other.email, email) || other.email == email)&&(identical(other.resendCountdown, resendCountdown) || other.resendCountdown == resendCountdown)&&(identical(other.canResend, canResend) || other.canResend == canResend)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EmailVerificationState&&(identical(other.otpCode, otpCode) || other.otpCode == otpCode)&&(identical(other.email, email) || other.email == email)&&(identical(other.resendCountdown, resendCountdown) || other.resendCountdown == resendCountdown)&&(identical(other.canResend, canResend) || other.canResend == canResend)&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,otpCode,email,resendCountdown,canResend,status);
+int get hashCode {
+    return Object.hash(runtimeType,otpCode,email,resendCountdown,canResend,status);
+}
 
 @override
 String toString() {
-  return 'EmailVerificationState(otpCode: $otpCode, email: $email, resendCountdown: $resendCountdown, canResend: $canResend, status: $status)';
+    return 'EmailVerificationState(otpCode: $otpCode, email: $email, resendCountdown: $resendCountdown, canResend: $canResend, status: $status)';
 }
 
 

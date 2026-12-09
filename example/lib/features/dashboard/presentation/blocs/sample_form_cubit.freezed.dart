@@ -26,16 +26,21 @@ $SampleFormStateCopyWith<SampleFormState> get copyWith => _$SampleFormStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SampleFormState&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.status, status) || other.status == status));
+  final _this = this as SampleFormState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SampleFormState&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.password, _this.password) || other.password == _this.password)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,fullName,email,password,status);
+int get hashCode {
+  final _this = this as SampleFormState;
+  return Object.hash(runtimeType,_this.fullName,_this.email,_this.password,_this.status);
+}
 
 @override
 String toString() {
-  return 'SampleFormState(fullName: $fullName, email: $email, password: $password, status: $status)';
+  final _this = this as SampleFormState;
+  return 'SampleFormState(fullName: ${_this.fullName}, email: ${_this.email}, password: ${_this.password}, status: ${_this.status})';
 }
 
 
@@ -228,16 +233,18 @@ _$SampleFormStateCopyWith<_SampleFormState> get copyWith => __$SampleFormStateCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SampleFormState&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SampleFormState&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,fullName,email,password,status);
+int get hashCode {
+    return Object.hash(runtimeType,fullName,email,password,status);
+}
 
 @override
 String toString() {
-  return 'SampleFormState(fullName: $fullName, email: $email, password: $password, status: $status)';
+    return 'SampleFormState(fullName: $fullName, email: $email, password: $password, status: $status)';
 }
 
 

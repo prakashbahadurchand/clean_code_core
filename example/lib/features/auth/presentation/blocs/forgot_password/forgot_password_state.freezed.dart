@@ -26,16 +26,21 @@ $ForgotPasswordStateCopyWith<ForgotPasswordState> get copyWith => _$ForgotPasswo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ForgotPasswordState&&(identical(other.email, email) || other.email == email)&&(identical(other.status, status) || other.status == status));
+  final _this = this as ForgotPasswordState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ForgotPasswordState&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,email,status);
+int get hashCode {
+  final _this = this as ForgotPasswordState;
+  return Object.hash(runtimeType,_this.email,_this.status);
+}
 
 @override
 String toString() {
-  return 'ForgotPasswordState(email: $email, status: $status)';
+  final _this = this as ForgotPasswordState;
+  return 'ForgotPasswordState(email: ${_this.email}, status: ${_this.status})';
 }
 
 
@@ -224,16 +229,18 @@ _$ForgotPasswordStateCopyWith<_ForgotPasswordState> get copyWith => __$ForgotPas
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ForgotPasswordState&&(identical(other.email, email) || other.email == email)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ForgotPasswordState&&(identical(other.email, email) || other.email == email)&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,email,status);
+int get hashCode {
+    return Object.hash(runtimeType,email,status);
+}
 
 @override
 String toString() {
-  return 'ForgotPasswordState(email: $email, status: $status)';
+    return 'ForgotPasswordState(email: $email, status: $status)';
 }
 
 

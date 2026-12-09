@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_prakash_ads/flutter_prakash_ads.dart';
+import 'package:flutter_prakash_ads/flutter_prakash_ads.dart'
+    hide NetworkInfo, NetworkInfoImpl;
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/config/config.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';

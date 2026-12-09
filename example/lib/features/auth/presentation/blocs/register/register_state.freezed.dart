@@ -26,16 +26,21 @@ $RegisterStateCopyWith<RegisterState> get copyWith => _$RegisterStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RegisterState&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.confirmPassword, confirmPassword) || other.confirmPassword == confirmPassword)&&(identical(other.agreeToTerms, agreeToTerms) || other.agreeToTerms == agreeToTerms)&&(identical(other.isPasswordObscured, isPasswordObscured) || other.isPasswordObscured == isPasswordObscured)&&(identical(other.isConfirmPasswordObscured, isConfirmPasswordObscured) || other.isConfirmPasswordObscured == isConfirmPasswordObscured)&&(identical(other.status, status) || other.status == status));
+  final _this = this as RegisterState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RegisterState&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.password, _this.password) || other.password == _this.password)&&(identical(other.confirmPassword, _this.confirmPassword) || other.confirmPassword == _this.confirmPassword)&&(identical(other.agreeToTerms, _this.agreeToTerms) || other.agreeToTerms == _this.agreeToTerms)&&(identical(other.isPasswordObscured, _this.isPasswordObscured) || other.isPasswordObscured == _this.isPasswordObscured)&&(identical(other.isConfirmPasswordObscured, _this.isConfirmPasswordObscured) || other.isConfirmPasswordObscured == _this.isConfirmPasswordObscured)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,fullName,email,password,confirmPassword,agreeToTerms,isPasswordObscured,isConfirmPasswordObscured,status);
+int get hashCode {
+  final _this = this as RegisterState;
+  return Object.hash(runtimeType,_this.fullName,_this.email,_this.password,_this.confirmPassword,_this.agreeToTerms,_this.isPasswordObscured,_this.isConfirmPasswordObscured,_this.status);
+}
 
 @override
 String toString() {
-  return 'RegisterState(fullName: $fullName, email: $email, password: $password, confirmPassword: $confirmPassword, agreeToTerms: $agreeToTerms, isPasswordObscured: $isPasswordObscured, isConfirmPasswordObscured: $isConfirmPasswordObscured, status: $status)';
+  final _this = this as RegisterState;
+  return 'RegisterState(fullName: ${_this.fullName}, email: ${_this.email}, password: ${_this.password}, confirmPassword: ${_this.confirmPassword}, agreeToTerms: ${_this.agreeToTerms}, isPasswordObscured: ${_this.isPasswordObscured}, isConfirmPasswordObscured: ${_this.isConfirmPasswordObscured}, status: ${_this.status})';
 }
 
 
@@ -236,16 +241,18 @@ _$RegisterStateCopyWith<_RegisterState> get copyWith => __$RegisterStateCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RegisterState&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.confirmPassword, confirmPassword) || other.confirmPassword == confirmPassword)&&(identical(other.agreeToTerms, agreeToTerms) || other.agreeToTerms == agreeToTerms)&&(identical(other.isPasswordObscured, isPasswordObscured) || other.isPasswordObscured == isPasswordObscured)&&(identical(other.isConfirmPasswordObscured, isConfirmPasswordObscured) || other.isConfirmPasswordObscured == isConfirmPasswordObscured)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RegisterState&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.confirmPassword, confirmPassword) || other.confirmPassword == confirmPassword)&&(identical(other.agreeToTerms, agreeToTerms) || other.agreeToTerms == agreeToTerms)&&(identical(other.isPasswordObscured, isPasswordObscured) || other.isPasswordObscured == isPasswordObscured)&&(identical(other.isConfirmPasswordObscured, isConfirmPasswordObscured) || other.isConfirmPasswordObscured == isConfirmPasswordObscured)&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,fullName,email,password,confirmPassword,agreeToTerms,isPasswordObscured,isConfirmPasswordObscured,status);
+int get hashCode {
+    return Object.hash(runtimeType,fullName,email,password,confirmPassword,agreeToTerms,isPasswordObscured,isConfirmPasswordObscured,status);
+}
 
 @override
 String toString() {
-  return 'RegisterState(fullName: $fullName, email: $email, password: $password, confirmPassword: $confirmPassword, agreeToTerms: $agreeToTerms, isPasswordObscured: $isPasswordObscured, isConfirmPasswordObscured: $isConfirmPasswordObscured, status: $status)';
+    return 'RegisterState(fullName: $fullName, email: $email, password: $password, confirmPassword: $confirmPassword, agreeToTerms: $agreeToTerms, isPasswordObscured: $isPasswordObscured, isConfirmPasswordObscured: $isConfirmPasswordObscured, status: $status)';
 }
 
 

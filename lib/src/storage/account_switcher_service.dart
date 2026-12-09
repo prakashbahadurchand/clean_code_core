@@ -1,0 +1,150 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'secure_storage.dart';
+import 'storage_keys.dart';
+
+/// Serializable representation of a signed-in user account for multi-account switching.
+class SavedAccount {
+  /// Creates a [SavedAccount].
+  const SavedAccount({
+    required this.id,
+    required this.email,
+    required this.accessToken,
+    required this.refreshToken,
+    this.username,
+    this.displayName,
+    this.avatarUrl,
+  });
+
+  /// Deserializes a [SavedAccount] from JSON.
+  factory SavedAccount.fromJson(Map<String, dynamic> json) => SavedAccount(
+        id: json['id'] as String,
+        email: json['email'] as String,
+        accessToken: json['accessToken'] as String,
+        refreshToken: json['refreshToken'] as String,
+        username: json['username'] as String?,
+        displayName: json['displayName'] as String?,
+        avatarUrl: json['avatarUrl'] as String?,
+      );
+
+  final String id;
+  final String email;
+  final String accessToken;
+  final String refreshToken;
+  final String? username;
+  final String? displayName;
+  final String? avatarUrl;
+
+  /// Serializes this account to JSON.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'email': email,
+        'accessToken': accessToken,
+        'refreshToken': refreshToken,
+        'username': username,
+        'displayName': displayName,
+        'avatarUrl': avatarUrl,
+      };
+}
+
+/// Manages persisting and switching between multiple [SavedAccount] sessions
+/// using [SecureStorage].
+class AccountSwitcherService {
+  /// Creates an [AccountSwitcherService].
+  AccountSwitcherService(
+    this._secureStorage, {
+    this.maxAccounts = 5,
+    this.onAccountChanged,
+  });
+
+  static const String _accountsKey = 'clean_code_saved_accounts';
+  static const String _activeAccountIdKey = 'clean_code_active_account_id';
+
+  final SecureStorage _secureStorage;
+
+  /// Maximum number of saved accounts to retain (defaults to 5).
+  final int maxAccounts;
+
+  /// Optional hook invoked after switching or clearing the active account
+  /// (e.g., to clear API/GraphQL caches).
+  final FutureOr<void> Function(SavedAccount? activeAccount)? onAccountChanged;
+
+  /// Returns all saved accounts ordered most-recent first.
+  Future<List<SavedAccount>> getAccounts() async {
+    final raw = await _secureStorage.read(_accountsKey);
+    if (raw == null || raw.isEmpty) return [];
+
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .map((e) => SavedAccount.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Returns the ID of the currently active account, if any.
+  Future<String?> getActiveAccountId() =>
+      _secureStorage.read(_activeAccountIdKey);
+
+  /// Saves (or updates) an account and sets it as the active account.
+  Future<void> saveAccount(SavedAccount account) async {
+    final accounts = await getAccounts();
+    final updated = accounts.where((a) => a.id != account.id).toList();
+    if (updated.length >= maxAccounts) {
+      updated.removeLast();
+    }
+    updated.insert(0, account);
+    await _persist(updated, activeId: account.id);
+  }
+
+  /// Switches the active credentials in [SecureStorage] to [accountId].
+  /// Returns `false` if [accountId] is not found.
+  Future<bool> switchAccount(String accountId) async {
+    final accounts = await getAccounts();
+    final target = accounts.where((a) => a.id == accountId).firstOrNull;
+    if (target == null) return false;
+
+    await _secureStorage.write(
+      CleanCodeStorageKeys.accessToken,
+      target.accessToken,
+    );
+    await _secureStorage.write(
+      CleanCodeStorageKeys.refreshToken,
+      target.refreshToken,
+    );
+    await _secureStorage.write(_activeAccountIdKey, target.id);
+    await onAccountChanged?.call(target);
+    return true;
+  }
+
+  /// Removes [accountId] and switches to the next available account (or clears
+  /// active tokens if none remain).
+  Future<void> removeAccount(String accountId) async {
+    final accounts = await getAccounts();
+    final remaining = accounts.where((a) => a.id != accountId).toList();
+    final activeId = await getActiveAccountId();
+    final nextActiveId = activeId == accountId
+        ? remaining.firstOrNull?.id
+        : activeId;
+
+    await _persist(remaining, activeId: nextActiveId);
+    if (nextActiveId != null) {
+      await switchAccount(nextActiveId);
+    } else {
+      await _secureStorage.delete(CleanCodeStorageKeys.accessToken);
+      await _secureStorage.delete(CleanCodeStorageKeys.refreshToken);
+      await onAccountChanged?.call(null);
+    }
+  }
+
+  Future<void> _persist(List<SavedAccount> accounts, {String? activeId}) async {
+    await _secureStorage.write(
+      _accountsKey,
+      jsonEncode(accounts.map((a) => a.toJson()).toList()),
+    );
+    if (activeId != null) {
+      await _secureStorage.write(_activeAccountIdKey, activeId);
+    } else {
+      await _secureStorage.delete(_activeAccountIdKey);
+    }
+  }
+}
