@@ -1,5 +1,5 @@
 name: clean_code_core_example
-description: "Demonstrates how to use the clean_code_core plugin with Clean Architecture."
+description: "Demonstrates how to use the clean_code_core package with Clean Architecture."
 publish_to: 'none'
 
 environment:
