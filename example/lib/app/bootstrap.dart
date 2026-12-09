@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:clean_code_core/clean_code_core.dart';
-import 'package:clean_code_core_example/app.dart';
+import 'package:clean_code_core_example/app/app.dart';
 import 'package:clean_code_core_example/core/core.dart';
 
 Future<void> bootstrap({String? environment}) async {

@@ -1,12 +1,12 @@
 import 'package:clean_code_core/clean_code_core.dart';
-import 'package:clean_code_core_example/features/auth/data/repositories/auth_repository.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/reset_password/reset_password_state.dart';
 
 @injectable
 class ResetPasswordCubit extends FormCubit<ResetPasswordState> {
-  final AuthRepository _authRepository;
+  final ResetPasswordUseCase _resetPasswordUseCase;
 
-  ResetPasswordCubit(this._authRepository)
+  ResetPasswordCubit(this._resetPasswordUseCase)
     : super(ResetPasswordState.initial());
 
   void init(String email, {String? defaultOtp}) {
@@ -42,6 +42,6 @@ class ResetPasswordCubit extends FormCubit<ResetPasswordState> {
         const Result.error(ValidationFailure('Passwords do not match')),
       );
     }
-    return _authRepository.resetPassword(state.toDto());
+    return _resetPasswordUseCase(state.toDto());
   }
 }

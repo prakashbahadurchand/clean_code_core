@@ -1,15 +1,17 @@
 import 'dart:async';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/features/auth/data/models/forgot_password_request_model.dart';
-import 'package:clean_code_core_example/features/auth/data/repositories/auth_repository.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/forgot_password_usecase.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/verify_email_usecase.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/email_verification/email_verification_state.dart';
 
 @injectable
 class EmailVerificationCubit extends FormCubit<EmailVerificationState> {
-  final AuthRepository _authRepository;
+  final VerifyEmailUseCase _verifyEmailUseCase;
+  final ForgotPasswordUseCase _forgotPasswordUseCase;
   Timer? _timer;
 
-  EmailVerificationCubit(this._authRepository)
+  EmailVerificationCubit(this._verifyEmailUseCase, this._forgotPasswordUseCase)
     : super(EmailVerificationState.initial());
 
   void init(String email) {
@@ -36,7 +38,7 @@ class EmailVerificationCubit extends FormCubit<EmailVerificationState> {
   Future<void> resendCode() async {
     if (!state.canResend) return;
     _startCountdown();
-    await _authRepository.forgotPassword(
+    await _forgotPasswordUseCase(
       ForgotPasswordRequestModel(email: state.email),
     );
     emitEffect(
@@ -46,7 +48,7 @@ class EmailVerificationCubit extends FormCubit<EmailVerificationState> {
 
   @override
   Future<Result<dynamic>> performSubmit() {
-    return _authRepository.verifyEmail(state.toDto());
+    return _verifyEmailUseCase(state.toDto());
   }
 
   @override

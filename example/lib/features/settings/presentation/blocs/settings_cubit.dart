@@ -1,6 +1,6 @@
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/features/settings/data/models/user_preferences_model.dart';
-import 'package:clean_code_core_example/features/settings/data/repositories/settings_repository.dart';
+import 'package:clean_code_core_example/features/settings/domain/repositories/settings_repository.dart';
 import 'package:clean_code_core_example/features/settings/presentation/blocs/settings_state.dart';
 
 @injectable

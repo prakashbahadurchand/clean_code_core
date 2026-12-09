@@ -1,5 +1,5 @@
 import 'package:clean_code_core/clean_code_core.dart';
-import 'package:clean_code_core_example/features/dashboard/data/repositories/dashboard_repository.dart';
+import 'package:clean_code_core_example/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'sample_form_cubit.freezed.dart';

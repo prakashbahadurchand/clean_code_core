@@ -1,12 +1,12 @@
 import 'package:clean_code_core/clean_code_core.dart';
-import 'package:clean_code_core_example/features/auth/data/repositories/auth_repository.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/login_usecase.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/login/login_state.dart';
 
 @injectable
 class LoginCubit extends FormCubit<LoginState> {
-  final AuthRepository _authRepository;
+  final LoginUseCase _loginUseCase;
 
-  LoginCubit(this._authRepository) : super(LoginState.initial());
+  LoginCubit(this._loginUseCase) : super(LoginState.initial());
 
   void onEmailChanged(String value) =>
       emit(state.copyWith(email: state.email(value)));
@@ -24,6 +24,6 @@ class LoginCubit extends FormCubit<LoginState> {
 
   @override
   Future<Result<dynamic>> performSubmit() {
-    return _authRepository.login(state.toDto());
+    return _loginUseCase(state.toDto());
   }
 }

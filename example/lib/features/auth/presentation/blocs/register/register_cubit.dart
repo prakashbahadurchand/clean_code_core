@@ -1,12 +1,12 @@
 import 'package:clean_code_core/clean_code_core.dart';
-import 'package:clean_code_core_example/features/auth/data/repositories/auth_repository.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/register_usecase.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/register/register_state.dart';
 
 @injectable
 class RegisterCubit extends FormCubit<RegisterState> {
-  final AuthRepository _authRepository;
+  final RegisterUseCase _registerUseCase;
 
-  RegisterCubit(this._authRepository) : super(RegisterState.initial());
+  RegisterCubit(this._registerUseCase) : super(RegisterState.initial());
 
   void onFullNameChanged(String value) =>
       emit(state.copyWith(fullName: state.fullName(value)));
@@ -50,6 +50,6 @@ class RegisterCubit extends FormCubit<RegisterState> {
         ),
       );
     }
-    return _authRepository.register(state.toDto());
+    return _registerUseCase(state.toDto());
   }
 }

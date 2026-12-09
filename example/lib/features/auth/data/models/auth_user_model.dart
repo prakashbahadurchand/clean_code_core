@@ -1,20 +1,13 @@
-import 'package:equatable/equatable.dart';
+import 'package:clean_code_core_example/features/auth/domain/entities/auth_user_entity.dart';
 
-class AuthUserModel extends Equatable {
-  final String id;
-  final String email;
-  final String name;
-  final String? avatarUrl;
-  final bool isEmailVerified;
-  final DateTime createdAt;
-
+class AuthUserModel extends AuthUserEntity {
   const AuthUserModel({
-    required this.id,
-    required this.email,
-    required this.name,
-    this.avatarUrl,
-    this.isEmailVerified = false,
-    required this.createdAt,
+    required super.id,
+    required super.email,
+    required super.name,
+    super.avatarUrl,
+    super.isEmailVerified = false,
+    required super.createdAt,
   });
 
   AuthUserModel copyWith({
@@ -34,14 +27,4 @@ class AuthUserModel extends Equatable {
       createdAt: createdAt ?? this.createdAt,
     );
   }
-
-  @override
-  List<Object?> get props => [
-    id,
-    email,
-    name,
-    avatarUrl,
-    isEmailVerified,
-    createdAt,
-  ];
 }

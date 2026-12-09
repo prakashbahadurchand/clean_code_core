@@ -8,18 +8,22 @@ import 'package:clean_code_core_example/features/auth/data/models/login_request_
 import 'package:clean_code_core_example/features/auth/data/models/register_request_model.dart';
 import 'package:clean_code_core_example/features/auth/data/models/reset_password_request_model.dart';
 import 'package:clean_code_core_example/features/auth/data/models/verify_email_request_model.dart';
+import 'package:clean_code_core_example/features/auth/domain/repositories/auth_repository.dart';
 
-@lazySingleton
-class AuthRepository {
+@LazySingleton(as: AuthRepository)
+class AuthRepositoryImpl implements AuthRepository {
   final AuthLocalDataSource _localDataSource;
   final AuthRemoteDataSource _remoteDataSource;
 
-  const AuthRepository(this._localDataSource, this._remoteDataSource);
+  const AuthRepositoryImpl(this._localDataSource, this._remoteDataSource);
 
+  @override
   bool get isAuthenticated => _localDataSource.hasValidSession();
 
+  @override
   AuthUserModel? get currentUser => _localDataSource.getCachedUser();
 
+  @override
   FutureResult<AuthUserModel> login(LoginRequestModel request) {
     return Result.fromAsync(
       call: () async {
@@ -33,6 +37,7 @@ class AuthRepository {
     );
   }
 
+  @override
   FutureResult<AuthUserModel> register(RegisterRequestModel request) {
     return Result.fromAsync(
       call: () async {
@@ -46,28 +51,33 @@ class AuthRepository {
     );
   }
 
+  @override
   FutureResult<String> forgotPassword(ForgotPasswordRequestModel request) {
     return Result.fromAsync(
       call: () => _remoteDataSource.forgotPassword(request),
     );
   }
 
+  @override
   FutureResult<bool> verifyEmail(VerifyEmailRequestModel request) {
     return Result.fromAsync(call: () => _remoteDataSource.verifyEmail(request));
   }
 
+  @override
   FutureResult<bool> resetPassword(ResetPasswordRequestModel request) {
     return Result.fromAsync(
       call: () => _remoteDataSource.resetPassword(request),
     );
   }
 
+  @override
   FutureResult<bool> changePassword(ChangePasswordRequestModel request) {
     return Result.fromAsync(
       call: () => _remoteDataSource.changePassword(request),
     );
   }
 
+  @override
   FutureResult<void> logout() {
     return Result.fromAsync(call: () => _localDataSource.clearSession());
   }

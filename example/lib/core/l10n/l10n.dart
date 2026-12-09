@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import '../di/injection.dart';
-import '../router/app_router.dart';
+import '../routes/app_router.dart';
 import 'generated/app_localizations.dart';
 
 export 'generated/app_localizations.dart';

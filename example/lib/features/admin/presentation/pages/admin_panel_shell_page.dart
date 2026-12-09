@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/core/di/injection.dart';
-import 'package:clean_code_core_example/core/router/app_router.dart';
+import 'package:clean_code_core_example/core/routes/app_router.dart';
 
 @RoutePage()
 class AdminPanelShellPage extends StatelessWidget {

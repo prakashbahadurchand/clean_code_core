@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:clean_code_core/clean_code_core.dart'
     hide FilePreviewPage, InAppWebViewPage;
-import 'package:clean_code_core_example/core/router/guards/auth_guard.dart';
+import 'package:clean_code_core_example/core/routes/guards/auth_guard.dart';
 import 'package:clean_code_core_example/features/admin/presentation/pages/admin_analytics_page.dart';
 import 'package:clean_code_core_example/features/admin/presentation/pages/admin_orders_page.dart';
 import 'package:clean_code_core_example/features/admin/presentation/pages/admin_overview_page.dart';

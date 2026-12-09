@@ -1,12 +1,12 @@
 import 'package:clean_code_core/clean_code_core.dart';
-import 'package:clean_code_core_example/features/auth/data/repositories/auth_repository.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/change_password_usecase.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/change_password/change_password_state.dart';
 
 @injectable
 class ChangePasswordCubit extends FormCubit<ChangePasswordState> {
-  final AuthRepository _authRepository;
+  final ChangePasswordUseCase _changePasswordUseCase;
 
-  ChangePasswordCubit(this._authRepository)
+  ChangePasswordCubit(this._changePasswordUseCase)
     : super(ChangePasswordState.initial());
 
   void onCurrentPasswordChanged(String value) =>
@@ -47,6 +47,6 @@ class ChangePasswordCubit extends FormCubit<ChangePasswordState> {
         ),
       );
     }
-    return _authRepository.changePassword(state.toDto());
+    return _changePasswordUseCase(state.toDto());
   }
 }

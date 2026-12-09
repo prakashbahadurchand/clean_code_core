@@ -11,14 +11,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 @module
 abstract class RegisterModule {
   @lazySingleton
-  Dio dio(AppEnv env) => Dio(
+  Dio dio(AppEnv env, AuthInterceptor authInterceptor) => Dio(
     BaseOptions(
       baseUrl: env.apiBaseUrl,
       connectTimeout: Duration(seconds: env.apiTimeoutSeconds),
       receiveTimeout: Duration(seconds: env.apiTimeoutSeconds),
       headers: {'Accept': 'application/json'},
     ),
-  );
+  )..interceptors.add(authInterceptor);
+
+  @lazySingleton
+  DioClient dioClient(Dio dio) => DioClient(dio);
 
   @lazySingleton
   InternetConnection provideInternetConnection() => InternetConnection();
@@ -37,10 +40,36 @@ abstract class RegisterModule {
   AppOpenAdManager provideAppOpenAdManager() => AppOpenAdManager.instance;
 
   @lazySingleton
-  FlutterSecureStorage get secureStorage => const FlutterSecureStorage(
+  FlutterSecureStorage get flutterSecureStorage => const FlutterSecureStorage(
     aOptions: AndroidOptions(),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
+
+  @lazySingleton
+  SecureStorage provideCleanCodeSecureStorage() =>
+      const CleanCodeSecureStorage();
+
+  @lazySingleton
+  AuthInterceptor authInterceptor(SecureStorage storage) =>
+      AuthInterceptor(storage);
+
+  @lazySingleton
+  AccountSwitcherService accountSwitcherService(SecureStorage storage) =>
+      AccountSwitcherService(storage);
+
+  @lazySingleton
+  PermissionService permissionService() => const PermissionService();
+
+  @lazySingleton
+  ImagePickerService imagePickerService(PermissionService permissions) =>
+      ImagePickerService(permissions);
+
+  @lazySingleton
+  FilePickerService filePickerService() => const FilePickerService();
+
+  @lazySingleton
+  LocalNotificationService localNotificationService() =>
+      LocalNotificationService();
 
   @lazySingleton
   ThemeCubit themeCubit(SharedPreferences prefs) => ThemeCubit(prefs);

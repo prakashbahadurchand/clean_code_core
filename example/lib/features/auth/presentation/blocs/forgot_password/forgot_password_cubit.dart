@@ -1,12 +1,12 @@
 import 'package:clean_code_core/clean_code_core.dart';
-import 'package:clean_code_core_example/features/auth/data/repositories/auth_repository.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/forgot_password_usecase.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/forgot_password/forgot_password_state.dart';
 
 @injectable
 class ForgotPasswordCubit extends FormCubit<ForgotPasswordState> {
-  final AuthRepository _authRepository;
+  final ForgotPasswordUseCase _forgotPasswordUseCase;
 
-  ForgotPasswordCubit(this._authRepository)
+  ForgotPasswordCubit(this._forgotPasswordUseCase)
     : super(ForgotPasswordState.initial());
 
   void onEmailChanged(String value) =>
@@ -16,6 +16,6 @@ class ForgotPasswordCubit extends FormCubit<ForgotPasswordState> {
 
   @override
   Future<Result<dynamic>> performSubmit() {
-    return _authRepository.forgotPassword(state.toDto());
+    return _forgotPasswordUseCase(state.toDto());
   }
 }

@@ -4,7 +4,7 @@
 [![Clean Architecture](https://img.shields.io/badge/Architecture-Clean%20%26%20SOLID-success?style=for-the-badge)](#-project-architecture)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
-A production-grade, enterprise sample application demonstrating the complete capabilities of **[`clean_code_core`](../)** and **[`flutter_prakash_ads`](https://pub.dev/packages/flutter_prakash_ads)**. Built adhering strictly to **Clean Architecture** (no domain layer, direct concrete data sources & repositories), **SOLID principles**, and **reactive form management**. 🏗️⚡
+A production-grade, enterprise sample application demonstrating the complete capabilities of **[`clean_code_core`](../)** and **[`flutter_prakash_ads`](https://pub.dev/packages/flutter_prakash_ads)**. Built adhering strictly to **3-Layer Clean Architecture** (`data/` + `domain/` + `presentation/`), **SOLID principles**, and **reactive form management**. 🏗️⚡
 
 ---
 
@@ -75,23 +75,24 @@ flutter run -t lib/main_prod.dart --flavor prod --dart-define-from-file=.env.pro
 
 ```
 example/lib/
-├── app.dart                               # Root app with ThemeCubit, LocaleCubit, AuthCubit, & DevtoolsFloatingDock
-├── bootstrap.dart                         # Global error logger, EnterpriseBlocObserver, Ads initialization
+├── app/
+│   ├── app.dart                           # Root app with ThemeCubit, LocaleCubit, AuthCubit, & DevtoolsFloatingDock
+│   └── bootstrap.dart                     # Global error logger, EnterpriseBlocObserver, Ads initialization
 ├── main.dart                              # Default entrypoint
 ├── main_dev.dart                          # Dev flavour entrypoint
 ├── main_prod.dart                         # Prod flavour entrypoint
 ├── config/                                # App-wide static configuration
 │   ├── constants/app_constants.dart       # App versions, timeouts, storage keys
-│   ├── envs/ (app_env.dart, env_dev.dart, env_prod.dart, envs.dart)
+│   ├── env/ (app_env.dart, env_dev.dart, env_prod.dart, envs.dart)
 │   ├── themes/ (app_colors.dart, app_theme.dart)
 │   └── config.dart                        # Barrel file
 ├── core/                                  # Common utilities & system singletons
 │   ├── ads/ (ads.dart, my_ad_service.dart, cubit/ads_cubit.dart)
 │   ├── di/ (injection.dart, register_module.dart)
 │   ├── l10n/ (l10n.dart)
-│   ├── router/ (app_router.dart, app_router.gr.dart, guards/auth_guard.dart)
+│   ├── routes/ (app_router.dart, app_router.gr.dart, guards/auth_guard.dart)
 │   └── core.dart                          # Barrel file
-└── features/
+└── features/                              # 3-Layer Clean Architecture (data / domain / presentation)
     ├── splash/                            # App launch, initialization, version check
     │   ├── data/
     │   │   ├── datasources/

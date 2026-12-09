@@ -1,8 +1,15 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:clean_code_core_example/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:clean_code_core_example/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:clean_code_core_example/features/auth/data/models/auth_user_model.dart';
-import 'package:clean_code_core_example/features/auth/data/repositories/auth_repository.dart';
+import 'package:clean_code_core_example/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:clean_code_core_example/features/auth/domain/repositories/auth_repository.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/change_password_usecase.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/forgot_password_usecase.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/login_usecase.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/logout_usecase.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/register_usecase.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/reset_password_usecase.dart';
+import 'package:clean_code_core_example/features/auth/domain/usecases/verify_email_usecase.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/auth_state.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/change_password/change_password_cubit.dart';
@@ -11,6 +18,7 @@ import 'package:clean_code_core_example/features/auth/presentation/blocs/forgot_
 import 'package:clean_code_core_example/features/auth/presentation/blocs/login/login_cubit.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/register/register_cubit.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/reset_password/reset_password_cubit.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -23,12 +31,12 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     localDataSource = AuthLocalDataSource(prefs);
     remoteDataSource = AuthRemoteDataSource();
-    authRepository = AuthRepository(localDataSource, remoteDataSource);
+    authRepository = AuthRepositoryImpl(localDataSource, remoteDataSource);
   });
 
   group('LoginCubit', () {
     test('initial state is valid initial form', () {
-      final cubit = LoginCubit(authRepository);
+      final cubit = LoginCubit(LoginUseCase(authRepository));
       expect(cubit.state.email.value, isEmpty);
       expect(cubit.state.password.value, isEmpty);
       expect(cubit.state.rememberMe.value, isFalse);
@@ -38,7 +46,7 @@ void main() {
     });
 
     test('updates email and password properly', () {
-      final cubit = LoginCubit(authRepository);
+      final cubit = LoginCubit(LoginUseCase(authRepository));
       cubit.onEmailChanged('test@example.com');
       cubit.onPasswordChanged('password123');
       cubit.onRememberMeChanged(true);
@@ -53,7 +61,7 @@ void main() {
     });
 
     test('submit succeeds with valid credentials', () async {
-      final cubit = LoginCubit(authRepository);
+      final cubit = LoginCubit(LoginUseCase(authRepository));
       cubit.onEmailChanged('demo@example.com');
       cubit.onPasswordChanged('secret123');
 
@@ -66,7 +74,7 @@ void main() {
 
   group('RegisterCubit', () {
     test('submit fails when passwords do not match', () async {
-      final cubit = RegisterCubit(authRepository);
+      final cubit = RegisterCubit(RegisterUseCase(authRepository));
       cubit.onFullNameChanged('John Doe');
       cubit.onEmailChanged('john@example.com');
       cubit.onPasswordChanged('password123');
@@ -80,7 +88,7 @@ void main() {
     });
 
     test('submit succeeds when input is valid', () async {
-      final cubit = RegisterCubit(authRepository);
+      final cubit = RegisterCubit(RegisterUseCase(authRepository));
       cubit.onFullNameChanged('John Doe');
       cubit.onEmailChanged('john@example.com');
       cubit.onPasswordChanged('password123');
@@ -96,7 +104,7 @@ void main() {
 
   group('ForgotPasswordCubit', () {
     test('submit triggers reset email dispatch', () async {
-      final cubit = ForgotPasswordCubit(authRepository);
+      final cubit = ForgotPasswordCubit(ForgotPasswordUseCase(authRepository));
       cubit.onEmailChanged('user@example.com');
 
       await cubit.submit();
@@ -108,7 +116,10 @@ void main() {
 
   group('EmailVerificationCubit', () {
     test('submits valid 6 digit OTP', () async {
-      final cubit = EmailVerificationCubit(authRepository);
+      final cubit = EmailVerificationCubit(
+        VerifyEmailUseCase(authRepository),
+        ForgotPasswordUseCase(authRepository),
+      );
       cubit.init('user@example.com');
       cubit.onOtpChanged('123456');
 
@@ -121,7 +132,7 @@ void main() {
 
   group('ResetPasswordCubit', () {
     test('resets password when fields are valid and match', () async {
-      final cubit = ResetPasswordCubit(authRepository);
+      final cubit = ResetPasswordCubit(ResetPasswordUseCase(authRepository));
       cubit.init('user@example.com', defaultOtp: '123456');
       cubit.onNewPasswordChanged('newPassword123');
       cubit.onConfirmPasswordChanged('newPassword123');
@@ -135,7 +146,7 @@ void main() {
 
   group('ChangePasswordCubit', () {
     test('fails when new password equals current password', () async {
-      final cubit = ChangePasswordCubit(authRepository);
+      final cubit = ChangePasswordCubit(ChangePasswordUseCase(authRepository));
       cubit.onCurrentPasswordChanged('oldPassword123');
       cubit.onNewPasswordChanged('oldPassword123');
       cubit.onConfirmPasswordChanged('oldPassword123');
@@ -147,7 +158,7 @@ void main() {
     });
 
     test('succeeds when new password is valid and different', () async {
-      final cubit = ChangePasswordCubit(authRepository);
+      final cubit = ChangePasswordCubit(ChangePasswordUseCase(authRepository));
       cubit.onCurrentPasswordChanged('oldPassword123');
       cubit.onNewPasswordChanged('brandNewPassword123');
       cubit.onConfirmPasswordChanged('brandNewPassword123');
@@ -161,7 +172,7 @@ void main() {
 
   group('AuthCubit', () {
     test('checkAuthStatus sets unauthenticated when empty', () {
-      final cubit = AuthCubit(authRepository);
+      final cubit = AuthCubit(authRepository, LogoutUseCase(authRepository));
       cubit.checkAuthStatus();
 
       expect(cubit.state, isA<Unauthenticated>());
@@ -169,7 +180,7 @@ void main() {
     });
 
     test('setAuthenticatedUser sets user state', () {
-      final cubit = AuthCubit(authRepository);
+      final cubit = AuthCubit(authRepository, LogoutUseCase(authRepository));
       final user = AuthUserModel(
         id: '1',
         email: 'test@example.com',

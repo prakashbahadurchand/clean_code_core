@@ -1,13 +1,27 @@
-import 'package:flutter/material.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/config/themes/app_colors.dart';
+import 'package:flutter/material.dart';
 
 class AppTheme {
   AppTheme._();
 
   static ThemeData get light =>
-      AppThemeBuilder.buildLightTheme(primaryColor: AppPalette.primary);
+      AppThemeBuilder.buildLightTheme(
+        primaryColor: AppPalette.primary,
+      ).copyWith(
+        inputDecorationTheme: const InputDecorationTheme(
+          border: IftaBoxInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(AppSizes.radiusMd)),
+          ),
+        ),
+      );
 
   static ThemeData get dark =>
-      AppThemeBuilder.buildDarkTheme(primaryColor: AppPalette.primary);
+      AppThemeBuilder.buildDarkTheme(primaryColor: AppPalette.primary).copyWith(
+        inputDecorationTheme: const InputDecorationTheme(
+          border: IftaBoxInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(AppSizes.radiusMd)),
+          ),
+        ),
+      );
 }

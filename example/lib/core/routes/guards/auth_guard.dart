@@ -1,7 +1,7 @@
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/core/di/injection.dart';
-import 'package:clean_code_core_example/core/router/app_router.dart';
-import 'package:clean_code_core_example/features/auth/data/repositories/auth_repository.dart';
+import 'package:clean_code_core_example/core/routes/app_router.dart';
+import 'package:clean_code_core_example/features/auth/domain/repositories/auth_repository.dart';
 
 /// Example authentication route guard demonstrating [CleanCodeRouteGuard].
 class ExampleAuthGuard extends CleanCodeRouteGuard {

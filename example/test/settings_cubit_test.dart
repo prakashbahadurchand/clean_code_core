@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clean_code_core/clean_code_core.dart' hide test;
 import 'package:clean_code_core_example/features/settings/data/datasources/settings_local_data_source.dart';
-import 'package:clean_code_core_example/features/settings/data/repositories/settings_repository.dart';
+import 'package:clean_code_core_example/features/settings/data/repositories/settings_repository_impl.dart';
+import 'package:clean_code_core_example/features/settings/domain/repositories/settings_repository.dart';
 import 'package:clean_code_core_example/features/settings/presentation/blocs/settings_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,7 +16,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     localDataSource = SettingsLocalDataSource(prefs);
-    repository = SettingsRepository(localDataSource);
+    repository = SettingsRepositoryImpl(localDataSource);
   });
 
   group('SettingsCubit', () {

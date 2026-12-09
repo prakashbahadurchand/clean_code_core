@@ -1,7 +1,7 @@
 import 'package:clean_code_core/clean_code_core.dart';
-import 'package:clean_code_core_example/features/dashboard/data/repositories/dashboard_repository.dart';
+import 'package:clean_code_core_example/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:clean_code_core_example/features/dashboard/presentation/blocs/dashboard_state.dart';
-import 'package:clean_code_core_example/features/settings/data/repositories/settings_repository.dart';
+import 'package:clean_code_core_example/features/settings/domain/repositories/settings_repository.dart';
 
 @injectable
 class DashboardCubit extends BaseCubit<DashboardState> {

@@ -1,6 +1,6 @@
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/features/dashboard/data/models/sample_user_model.dart';
-import 'package:clean_code_core_example/features/dashboard/data/repositories/dashboard_repository.dart';
+import 'package:clean_code_core_example/features/dashboard/domain/repositories/dashboard_repository.dart';
 
 @injectable
 class SamplePagingCubit extends BasePagingCubit<SampleUser> {
