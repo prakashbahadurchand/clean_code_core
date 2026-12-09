@@ -1,0 +1,65 @@
+import 'package:clean_code_core/clean_code_core.dart';
+import 'package:clean_code_core_example/features/auth/data/models/register_request_model.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'register_state.freezed.dart';
+
+@freezed
+abstract class RegisterState
+    with _$RegisterState, FormMixin
+    implements FormState {
+  const RegisterState._();
+
+  const factory RegisterState({
+    required Field<String> fullName,
+    required Field<String> email,
+    required Field<String> password,
+    required Field<String> confirmPassword,
+    required Field<bool> agreeToTerms,
+    @Default(true) bool isPasswordObscured,
+    @Default(true) bool isConfirmPasswordObscured,
+    @Default(BlocStatus.initial()) BlocStatus status,
+  }) = _RegisterState;
+
+  factory RegisterState.initial() => RegisterState(
+    fullName: Fields.name(labelText: 'Full Name', minLength: 2),
+    email: Fields.email(labelText: 'Email Address'),
+    password: Fields.password(minLength: 6),
+    confirmPassword: Fields.text(
+      labelText: 'Confirm Password',
+      isRequired: true,
+    ),
+    agreeToTerms: Fields.boolean(
+      initialValue: false,
+      labelText: 'Agree to Terms and Privacy Policy',
+    ),
+    isPasswordObscured: true,
+    isConfirmPasswordObscured: true,
+  );
+
+  @override
+  List<Field<dynamic>> get formFields => [
+    fullName,
+    email,
+    password,
+    confirmPassword,
+  ];
+
+  @override
+  RegisterState copyWithStatus(BlocStatus status) => copyWith(status: status);
+
+  @override
+  RegisterState makeAllDirty() => copyWith(
+    fullName: fullName.makeDirty(),
+    email: email.makeDirty(),
+    password: password.makeDirty(),
+    confirmPassword: confirmPassword.makeDirty(),
+  );
+
+  RegisterRequestModel toDto() => RegisterRequestModel(
+    fullName: fullName.value.trim(),
+    email: email.value.trim(),
+    password: password.value,
+    agreeToTerms: agreeToTerms.value,
+  );
+}

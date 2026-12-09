@@ -1,0 +1,31 @@
+import 'package:flutter/material.dart';
+import 'package:clean_code_core/clean_code_core.dart';
+import 'package:clean_code_core_example/app.dart';
+import 'package:clean_code_core_example/core/core.dart';
+
+Future<void> bootstrap({String? environment}) async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Configure enterprise BLoC observer for debug logging
+  Bloc.observer = const EnterpriseBlocObserver(
+    logEvents: true,
+    logTransitions: false,
+    logChange: false,
+  );
+
+  // Initialize Clean Code Core logger
+  FlutterLogger.isEnabled = true;
+  logInfo('Initializing Clean Code Core Example Bootstrap', tag: 'BOOTSTRAP');
+
+  // Configure Dependency Injection container
+  await configureDependencies(environment: environment);
+  logInfo(
+    'Dependencies successfully initialized for env: $environment',
+    tag: 'BOOTSTRAP',
+  );
+
+  // Initialize Ads & Consent flow
+  await MyAdsService.initFromMain();
+
+  runApp(const MyApp());
+}
