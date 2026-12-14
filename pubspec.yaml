@@ -1,6 +1,6 @@
 name: clean_code_core
 description: "Enterprise-grade Flutter core package with Clean Architecture, BLoC state management, reactive forms, DevTools."
-version: 1.0.16
+version: 1.0.17
 homepage: https://github.com/prakashbahadurchand/clean_code_core
 repository: https://github.com/prakashbahadurchand/clean_code_core
 issue_tracker: https://github.com/prakashbahadurchand/clean_code_core/issues
