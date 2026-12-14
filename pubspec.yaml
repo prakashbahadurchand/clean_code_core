@@ -53,7 +53,7 @@ dependencies:
 
   # Media, PDF & Web
   file_picker: ^13.1.0
-  flutter_pdfview: ^1.4.4
+  flutter_pdfview: ^2.0.0
   image_picker: ^1.2.2
   webview_flutter: ^4.14.0
 
