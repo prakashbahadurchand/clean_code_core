@@ -3,6 +3,11 @@
 * **Rebrand & Pure Package Conversion**:
   * Rebranded package and symbols from `flutter_prakash_core` (`FpCore`, `FpDI`, `FpRouteGuard`, `FpEffect`, etc.) to `clean_code_core` (`CleanCodeCore`, `CleanCodeDI`, `CleanCodeRouteGuard`, `CleanCodeEffect`, etc.).
   * Converted from a hybrid Flutter plugin to a pure Flutter pub.dev package by removing `android/`, `ios/`, `lib/src/plugins/`, and the `flutter.plugin` configuration.
+* **Dependency Cleanup & Upgrades**:
+  * Removed 28 unused dependencies from `pubspec.yaml` for a leaner, more decoupled footprint.
+  * Upgraded `flutter_pdfview` to `^2.0.0` and updated transitive dependencies across the package and `example/`.
+* **Granular Barrel Exports**:
+  * Added modular entry points (`network.dart`, `di.dart`, `form.dart`, `storage.dart`, `widgets.dart`, `admin.dart`, `devtools.dart`, `firebase.dart`, `services.dart`, `theme.dart`, `extensions.dart`, `utilities.dart`, `routing.dart`, `base.dart`, `blocs.dart`) alongside `clean_code_core.dart`.
 
 ## 1.0.15
 
