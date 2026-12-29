@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+
 import 'package:flutter/foundation.dart';
 
 /// Clean, colorful, compact ANSI console logger with rich formatting & emojis.

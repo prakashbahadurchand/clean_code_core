@@ -1,5 +1,7 @@
+import 'dart:async';
+
 import 'package:clean_code_core/clean_code_core.dart' hide test;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(Widget child) => MaterialApp(home: Scaffold(body: child));
@@ -92,5 +94,114 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('broken'), findsOneWidget);
+  });
+
+  testWidgets('the loading overlay blocks back until hidden', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: LoadingOverlay.navigatorKey,
+        home: const Text('home'),
+      ),
+    );
+    final navigator = LoadingOverlay.navigatorKey.currentState!;
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const Text('details')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Without the endless spinner, so that a pop would run to its end.
+    LoadingOverlay.show(widget: const SizedBox());
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('details'), findsOneWidget);
+
+    LoadingOverlay.hide();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('home'), findsOneWidget);
+
+    // The route may be gone before the overlay is hidden.
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const Text('details')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    LoadingOverlay.show();
+    navigator.pop();
+    await tester.pump(const Duration(seconds: 1));
+    LoadingOverlay.hide();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a desktop toast can be swiped away to the right', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        scaffoldMessengerKey: Toast.scaffoldMessengerKey,
+        home: const Scaffold(),
+      ),
+    );
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pump();
+    Toast.info('Saved');
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Saved'), const Offset(900, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsNothing);
+  });
+
+  testWidgets('ReactiveSwitch shows its error', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        ReactiveSwitch(
+          field: Field<bool>(
+            value: false,
+            isDirty: true,
+            validators: [
+              (value, [_]) => value == true ? null : 'Accept the terms',
+            ],
+          ),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    expect(find.text('Accept the terms'), findsOneWidget);
+  });
+
+  testWidgets('a long list scrolls inside the bottom sheet', (tester) async {
+    Future<void> open(WidgetBuilder builder) async {
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  showAppBottomSheet<void>(context, builder: builder),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('row 0'), findsOneWidget);
+      Navigator.of(tester.element(find.text('row 0'))).pop();
+      await tester.pumpAndSettle();
+    }
+
+    Widget list() => ListView.builder(
+      itemCount: 100,
+      itemBuilder: (_, i) => ListTile(title: Text('row $i')),
+    );
+    await open((_) => list());
+    await open((_) => Expanded(child: list()));
   });
 }

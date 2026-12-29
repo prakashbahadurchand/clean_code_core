@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'admin_types.dart';
 
 /// Enterprise KPI and status metric card with trend indicators, status badges,

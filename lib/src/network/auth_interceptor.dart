@@ -20,8 +20,8 @@ class AuthInterceptor extends QueuedInterceptor {
     this.tokenKey = CleanCodeStorageKeys.accessToken,
     this.onRefreshToken,
     this.onUnauthorized,
-    Dio? retryDio,
-  }) : _retryDio = retryDio;
+    this._retryDio,
+  });
 
   final SecureStorage _secureStorage;
 

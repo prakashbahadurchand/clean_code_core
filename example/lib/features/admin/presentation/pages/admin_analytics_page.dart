@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 
 @RoutePage()
@@ -16,9 +16,8 @@ class AdminAnalyticsPage extends StatelessWidget {
             children: [
               Text(
                 'Real-Time Analytics',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.headlineMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(width: 12),
               Chip(
@@ -40,9 +39,8 @@ class AdminAnalyticsPage extends StatelessWidget {
                 children: [
                   Text(
                     'Traffic Distribution',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
                   Container(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'app_event_cubit.dart';
@@ -6,12 +6,16 @@ import 'app_event_state.dart';
 import 'app_events.dart';
 
 /// Callback invoked when a specific [AppEvent] [E] is dispatched.
-typedef AppEventHandler<E extends AppEvent> =
-    void Function(BuildContext context, E event);
+typedef AppEventHandler<E extends AppEvent> = void Function(
+  BuildContext context,
+  E event,
+);
 
 /// Generic callback for pattern matching with Dart 3 switch statements.
-typedef AppEventRawHandler =
-    void Function(BuildContext context, AppEvent event);
+typedef AppEventRawHandler = void Function(
+  BuildContext context,
+  AppEvent event,
+);
 
 /// A strongly-typed event handler registration for [AppEventListener].
 class OnEvent<E extends AppEvent> {

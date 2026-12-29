@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Circular user avatar supporting network image, initials fallback, and
 /// optional online status badge.

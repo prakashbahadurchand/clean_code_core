@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // `screenWidth` and `screenHeight` come from here, so they stay unambiguous
 // when the whole package is imported.

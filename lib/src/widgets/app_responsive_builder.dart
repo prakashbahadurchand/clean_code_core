@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Breakpoint-driven responsive layout builder (`mobile` < 600, `tablet` >= 600,
 /// `desktop` >= 1024).

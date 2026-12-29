@@ -5,8 +5,9 @@
 library;
 
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../loggers/flutter_logger.dart';
@@ -298,9 +299,8 @@ class _DevtoolsLoggerTabViewState extends State<DevtoolsLoggerTabView> {
     if (list.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: list.last.toPlainText()));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Copied latest log line')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Copied latest log line')));
   }
 
   Color _levelColor(ColorScheme scheme, DevtoolsLogLevel level) =>

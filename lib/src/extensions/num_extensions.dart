@@ -38,18 +38,15 @@ extension NumLayoutX on num {
   Duration get seconds => Duration(seconds: round());
   Duration get minutes => Duration(minutes: round());
 
-  /// Compact counter formatting: `1250` -> `"1.2K"`, `3400000` -> `"3.4M"`.
+  /// Compact counter formatting: `1250` -> `"1.3K"`, `3400000` -> `"3.4M"`.
   String get compact {
-    final absVal = abs();
+    final value = abs();
     final sign = this < 0 ? '-' : '';
-    if (absVal >= 1000000000) {
-      return '$sign${(absVal / 1000000000).toStringAsFixed(1)}B';
-    }
-    if (absVal >= 1000000) {
-      return '$sign${(absVal / 1000000).toStringAsFixed(1)}M';
-    }
-    if (absVal >= 1000) {
-      return '$sign${(absVal / 1000).toStringAsFixed(1)}K';
+    for (final (unit, suffix) in const [(1e9, 'B'), (1e6, 'M'), (1e3, 'K')]) {
+      // Just below a unit, rounding would give "1000.0K" instead of "1.0M".
+      if (value >= unit * 0.99995 && value >= 1000) {
+        return '$sign${(value / unit).toStringAsFixed(1)}$suffix';
+      }
     }
     return toString();
   }

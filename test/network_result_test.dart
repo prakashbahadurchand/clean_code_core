@@ -1,4 +1,5 @@
 import 'dart:async' as async;
+
 import 'package:clean_code_core/src/network/network.dart';
 import 'package:flutter_test/flutter_test.dart';
 

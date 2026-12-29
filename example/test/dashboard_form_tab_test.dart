@@ -6,7 +6,7 @@ import 'package:clean_code_core_example/features/dashboard/presentation/blocs/sa
 import 'package:clean_code_core_example/features/dashboard/presentation/blocs/sample_form_cubit.dart';
 import 'package:clean_code_core_example/features/dashboard/presentation/blocs/sample_paging_cubit.dart';
 import 'package:clean_code_core_example/features/dashboard/presentation/widgets/dashboard_second_tab_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -30,6 +30,10 @@ void main() {
       expect(3400000.compact, '3.4M');
       expect(2500000000.compact, '2.5B');
       expect((-1500).compact, '-1.5K');
+      expect(999.99.compact, '999.99');
+      expect(999949.compact, '999.9K');
+      expect(999950.compact, '1.0M');
+      expect(999999999.compact, '1.0B');
     });
   });
 }

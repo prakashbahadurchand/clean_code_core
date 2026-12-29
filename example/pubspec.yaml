@@ -3,8 +3,8 @@ description: "Demonstrates how to use the clean_code_core package with Clean Arc
 publish_to: 'none'
 
 environment:
-  sdk: ">=3.10.0 <4.0.0"
-  flutter: ">=3.10.0"
+  sdk: ^3.14.0
+  flutter: ">=3.50.1"
 
 dependencies:
   flutter:
@@ -14,13 +14,14 @@ dependencies:
 
   clean_code_core:
     path: ../
+  material_ui: ^1.14.0
 
   # AdMob & Monetization
   flutter_prakash_ads: ^0.0.5
 
   # State Management
-  bloc: ^9.2.1
-  flutter_bloc: ^9.1.1
+  bloc: ^9.2.3
+  flutter_bloc: ^9.1.4
   bloc_concurrency: ^0.3.0
   rxdart: ^0.28.0
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Displays a Material 3 text-input prompt dialog and returns the entered text,
 /// or `null` if cancelled.

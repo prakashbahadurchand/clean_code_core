@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/config/config.dart';
 import 'package:clean_code_core_example/core/core.dart';
@@ -198,8 +198,7 @@ class DashboardFirstTabView extends StatelessWidget {
                 onTap: () {
                   context.router.push(
                     FilePreviewRoute(
-                      filePath:
-                          'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+                      filePath: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
                       fileType: FileType.pdf,
                       sourceType: FileSourceType.network,
                       title: 'Sample PDF',
@@ -255,8 +254,7 @@ class DashboardFirstTabView extends StatelessWidget {
           icon: Icons.swap_horiz_rounded,
           iconColor: AppPalette.success,
           title: 'Result & Error Handling',
-          subtitle:
-              'Type-safe Result<T> sealed pattern with NetworkException mapping',
+          subtitle: 'Type-safe Result<T> sealed pattern with NetworkException mapping',
         ),
       ],
     );

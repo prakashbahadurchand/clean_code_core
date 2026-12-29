@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'clean_code_effects.dart';
 import '../../network/failure_mapper.dart';
 import '../../network/result.dart';

@@ -51,13 +51,18 @@ Add `clean_code_core` to your `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  clean_code_core: ^1.1.0
+  clean_code_core: ^2.0.0
 ```
 
 Run pub get:
 ```bash
 flutter pub get
 ```
+
+Version 2 needs Flutter 3.50.1+ and an app that uses
+[`material_ui`](https://pub.dev/packages/material_ui) instead of the deprecated
+`package:flutter/material.dart`. Migrate with
+`dart fix --apply --code=migrate_design_widgets`, or stay on version 1.
 
 Import into your application:
 ```dart

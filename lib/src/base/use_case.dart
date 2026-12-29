@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+
 import '../typedefs/typedefs.dart';
 
 /// Base abstract class for asynchronous UseCases in Clean Architecture.

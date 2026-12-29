@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Displays a simple Material 3 informational dialog with a single action button.
 Future<void> showAppInfoDialog(

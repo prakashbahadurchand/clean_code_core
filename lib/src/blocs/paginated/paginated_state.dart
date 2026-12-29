@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+
 import '../../form/bloc_status.dart';
 
 part 'paginated_state.freezed.dart';

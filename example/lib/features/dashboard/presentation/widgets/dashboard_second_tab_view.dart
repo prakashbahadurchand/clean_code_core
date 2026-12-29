@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/core/di/injection.dart';
 import 'package:clean_code_core_example/features/dashboard/data/models/sample_user_model.dart';

@@ -69,9 +69,8 @@ abstract final class FailureMapper {
       if (_isAuthStatus(status)) {
         return message == null ? const AuthFailure() : AuthFailure(message);
       }
-      if (body case {
-        'errors': final Object errors,
-      } when status == 400 || status == 422) {
+      if (body case {'errors': final Object errors}
+          when status == 400 || status == 422) {
         final fields = _fieldErrors(errors);
         if (fields != null) {
           return ValidationFailure(message ?? fields.values.first, fields);

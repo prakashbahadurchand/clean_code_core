@@ -1,5 +1,6 @@
 import 'package:envied/envied.dart';
 import 'package:injectable/injectable.dart';
+
 import 'app_env.dart';
 
 part 'env_prod.g.dart';

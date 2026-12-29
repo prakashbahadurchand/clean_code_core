@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 /// Base class for all side-effects emitted by [BaseCubit].
@@ -69,8 +70,10 @@ abstract interface class CleanCodeEffectEmitter {
 }
 
 /// Callback signature for handling [CleanCodeEffect] instances.
-typedef EffectHandler =
-    void Function(BuildContext context, CleanCodeEffect effect);
+typedef EffectHandler = void Function(
+  BuildContext context,
+  CleanCodeEffect effect,
+);
 
 /// A widget that listens to the `effectStream` of a [BaseCubit] or [BaseBloc] and fires
 /// one-shot side-effects (toasts, navigation, dialogs) without polluting BLoC state.

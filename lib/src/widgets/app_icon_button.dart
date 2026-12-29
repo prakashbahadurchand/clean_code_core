@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Accessible [IconButton] enforcing minimum 48x48 touch target constraints.
 class AppIconButton extends StatelessWidget {

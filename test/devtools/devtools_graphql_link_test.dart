@@ -25,10 +25,8 @@ void main() {
 
   Stream<Response> run(Request request, Stream<Response> Function() respond) {
     Stream<Response> terminate(Request _, [NextLink? _]) => respond();
-    return Link.from([
-      DevtoolsGraphqlLink(),
-      Link.function(terminate),
-    ]).request(request);
+    return Link.from([DevtoolsGraphqlLink(), Link.function(terminate)])
+        .request(request);
   }
 
   const query = r'query GetUser($token: String) { user { id } }';
@@ -142,9 +140,9 @@ void main() {
     controller.setPaused(true);
     await run(request(query), () => const Stream.empty()).drain<void>();
     controller.setPaused(false);
-    await DevtoolsGraphqlLink(
-      enabled: false,
-    ).request(request(query), (_) => const Stream.empty()).drain<void>();
+    await DevtoolsGraphqlLink(enabled: false)
+        .request(request(query), (_) => const Stream.empty())
+        .drain<void>();
     expect(controller.entries, isEmpty);
   });
 }

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'admin_navigation.dart';
 import 'admin_theme_config.dart';
 import 'admin_types.dart';

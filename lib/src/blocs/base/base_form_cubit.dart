@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+
 import '../../network/failure_mapper.dart';
 import '../../network/failures.dart';
 import '../../network/result.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/core/core.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/reset_password/reset_password_cubit.dart';
@@ -50,8 +50,7 @@ class _ResetPasswordForm extends StatelessWidget {
                 children: [
                   const AuthHeader(
                     title: 'Reset Password',
-                    subtitle:
-                        'Enter the 6-digit code sent to your email and your new password.',
+                    subtitle: 'Enter the 6-digit code sent to your email and your new password.',
                     icon: Icons.vpn_key_outlined,
                   ),
                   const SizedBox(height: 32),

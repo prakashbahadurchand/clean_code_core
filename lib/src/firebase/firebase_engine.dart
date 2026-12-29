@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+
 import '../loggers/flutter_logger.dart';
 
 import 'analytics/firebase_analytics_manager.dart';
