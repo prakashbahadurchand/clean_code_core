@@ -17,6 +17,8 @@
   * **Fix**: `DevtoolsNetworkInspectorInterceptor` redacts passwords, tokens and other sensitive values from URLs, bodies and extras, not only from some headers. Add your own field names with `sensitiveKeys`.
 * **Firebase**:
   * **Fix**: `FirebaseCloudMessagingManager.initialize` takes `onBackgroundMessage`; it used to replace the app's own background handler.
+* **Forms**:
+  * **Fix**: The `email` validator no longer says "Email Address address" for fields named that way.
 * **Extensions**:
   * **Fix**: `num.compact` returns `1.0M` for 999,950 instead of `1000.0K`.
 

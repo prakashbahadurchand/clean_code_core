@@ -10,9 +10,6 @@ class InAppWebViewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title ?? 'Web View'), centerTitle: true),
-      body: InAppWebViewContainer(initialUrl: initialUrl, title: title),
-    );
+    return InAppWebViewContainer(initialUrl: initialUrl, title: title);
   }
 }

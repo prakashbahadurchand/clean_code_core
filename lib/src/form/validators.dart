@@ -225,7 +225,10 @@ class Validators {
       );
       return regex.hasMatch(str)
           ? null
-          : (customMessage ?? 'Enter a valid $name address');
+          : (customMessage ??
+                (name.toLowerCase().endsWith('address')
+                    ? 'Enter a valid $name'
+                    : 'Enter a valid $name address'));
     };
   }
 

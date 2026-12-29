@@ -464,4 +464,10 @@ void main() {
       expect(zip('1').isValid, isFalse);
     });
   });
+
+  test('email message does not repeat "address"', () {
+    final validate = Validators.emailRule();
+    expect(validate('x', 'Email'), 'Enter a valid Email address');
+    expect(validate('x', 'Email Address'), 'Enter a valid Email Address');
+  });
 }
