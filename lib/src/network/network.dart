@@ -1,8 +1,10 @@
 export 'auth_interceptor.dart';
 export 'dio_client.dart';
 export 'exceptions.dart';
+export 'failure_mapper.dart';
 export 'failures.dart';
 export 'graphql_logger_link.dart';
 export 'network_info.dart';
+export 'remote_exception.dart';
 export 'result.dart';
 export 'unit.dart';

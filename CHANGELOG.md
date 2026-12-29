@@ -1,3 +1,20 @@
+## 1.1.0
+
+* **GraphQL Support** (Ferry or any `gql` client, no new dependencies):
+  * Added `BaseGraphQLRemoteSource` with `execute` and `watch`, which unwrap errors and select non-null data. Clients plug in through `GraphQLPayload`; raw `Link` responses are adapted by `.payloads`.
+  * Added `BaseRemoteRepository` with `safeCall`, `safeMappedCall`, `safeMappedListCall`, `safeMappedStream`, and an overridable `mapFailure`.
+  * Added `Mapper<M, E>` for model-to-entity conversion, with `.list` for collections.
+  * Added the sealed `RemoteException` (`GraphQLRemoteException`, `EmptyDataException`).
+* **Error Handling**:
+  * Added `FailureMapper`, now used by `Result.fromAsync`, with support for GraphQL and `LinkException` errors.
+  * Added optional `ServerFailure.code`, which keeps a GraphQL error's `extensions['code']`.
+  * **Behavior change**: `SocketException`, `TlsException` and `HttpException` now map to `NetworkFailure` instead of `UnexpectedFailure`.
+* **GraphQLLoggerLink**:
+  * **Behavior change**: Logs in debug builds only; previously also in profile builds.
+  * Redacts passwords, tokens and other sensitive values from variables and data, and no longer prints request headers when a link fails.
+  * Logs GraphQL error codes and paths. Added `sensitiveKeys` and `output` options.
+* **Docs**: Added a full GraphQL walkthrough to the README and fixed the `BaseUiCubit` example.
+
 ## 1.0.17
 
 * **Dependency Cleanup & Upgrades**:

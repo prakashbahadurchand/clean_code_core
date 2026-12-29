@@ -14,7 +14,12 @@ abstract class Failure extends Equatable {
 
 /// Represents a failure originating from server interactions.
 class ServerFailure extends Failure {
-  const ServerFailure(super.message);
+  /// Backend error code, e.g. a GraphQL error's `extensions['code']`.
+  final String? code;
+  const ServerFailure(super.message, {this.code});
+
+  @override
+  List<Object?> get props => [message, code];
 }
 
 /// Represents a failure originating from local caching or storage.
