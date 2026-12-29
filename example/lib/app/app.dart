@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/config/config.dart';
 import 'package:clean_code_core_example/core/core.dart';
@@ -49,10 +49,14 @@ class _MyAppState extends State<MyApp> {
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 routerConfig: _appRouter.config(),
                 builder: (context, child) {
-                  return DevtoolsFloatingDock(
-                    enabled: appEnv.isDev,
-                    navigatorKey: _appRouter.navigatorKey,
-                    child: child ?? const SizedBox.shrink(),
+                  // flutter_prakash_ads still uses the Material library of the SDK.
+                  // ignore: deprecated_member_use
+                  return MaterialUiCompatibilityBridge(
+                    child: DevtoolsFloatingDock(
+                      enabled: appEnv.isDev,
+                      navigatorKey: _appRouter.navigatorKey,
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   );
                 },
               );

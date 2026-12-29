@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_sizes.dart';
 
@@ -23,6 +23,7 @@ Future<T?> showAppBottomSheet<T>(
       ),
     ),
     builder: (sheetContext) {
+      final content = builder(sheetContext);
       final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
       return Padding(
         padding: EdgeInsets.fromLTRB(
@@ -38,13 +39,13 @@ Future<T?> showAppBottomSheet<T>(
             if (title != null) ...[
               Text(
                 title,
-                style: Theme.of(
-                  sheetContext,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(sheetContext).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: AppSizes.md),
             ],
-            builder(sheetContext),
+            // Bounded, so that long lists scroll instead of overflowing.
+            if (content is Flexible) content else Flexible(child: content),
           ],
         ),
       );

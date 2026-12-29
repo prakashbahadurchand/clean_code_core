@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:clean_code_core/clean_code_core.dart' hide test;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 typedef _User = ({String name, int age});

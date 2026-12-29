@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
 import '../field.dart';
 
 /// A reactive PIN/OTP verification code field that binds to a [Field<String>].

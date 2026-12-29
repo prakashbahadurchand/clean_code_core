@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+
 import 'app_events.dart';
 
 /// State wrapper emitted by [AppEventCubit] whenever an [AppEvent] is fired.

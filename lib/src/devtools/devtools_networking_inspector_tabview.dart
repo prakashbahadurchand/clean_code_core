@@ -24,7 +24,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'devtools_pretty.dart';
@@ -1121,9 +1121,8 @@ class _SegmentedTabs extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 color: selected
-                    ? Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.12)
+                    ? Theme.of(context).colorScheme.primary
+                          .withValues(alpha: 0.12)
                     : null,
               ),
               child: Row(
@@ -1395,9 +1394,8 @@ class _ErrorPane extends StatelessWidget {
               final text = '${e.errorType ?? ''}\n${e.errorMessage ?? ''}';
               await Clipboard.setData(ClipboardData(text: text));
               if (!context.mounted) return;
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Copied error')));
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(const SnackBar(content: Text('Copied error')));
             },
           ),
           child: DevtoolsPrettyBlock(

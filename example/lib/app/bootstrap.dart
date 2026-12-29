@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/app/app.dart';
 import 'package:clean_code_core_example/config/config.dart';

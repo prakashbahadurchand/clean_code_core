@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:clean_code_core/clean_code_core.dart' hide test;
-import 'package:flutter/material.dart' hide FormState;
+import 'package:material_ui/material_ui.dart' hide FormState;
 import 'package:flutter_test/flutter_test.dart';
 
 class _State with FormMixin implements FormState {

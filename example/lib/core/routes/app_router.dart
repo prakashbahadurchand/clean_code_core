@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart'
     hide FilePreviewPage, InAppWebViewPage;
 import 'package:clean_code_core_example/core/routes/guards/auth_guard.dart';

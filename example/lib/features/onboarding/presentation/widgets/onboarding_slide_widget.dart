@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core_example/features/onboarding/data/models/onboarding_item_model.dart';
 
 class OnboardingSlideWidget extends StatelessWidget {

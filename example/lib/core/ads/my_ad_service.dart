@@ -12,8 +12,7 @@ class MyAdsService {
       CustomAdModel(
         id: 'custom_pro_promo',
         title: 'Upgrade to Pro Edition',
-        description:
-            'Unlock 100+ premium features, analytics, and an ad-free experience.',
+        description: 'Unlock 100+ premium features, analytics, and an ad-free experience.',
         callToAction: 'Upgrade Now',
         advertiser: 'Ads Clean Architecture Inc.',
         rating: 4.9,
@@ -21,8 +20,7 @@ class MyAdsService {
       CustomAdModel(
         id: 'custom_cloud_promo',
         title: 'Cloud Sync & Backup',
-        description:
-            'Secure your app data and preferences with instant real-time synchronization.',
+        description: 'Secure your app data and preferences with instant real-time synchronization.',
         callToAction: 'Learn More',
         advertiser: 'Cloud Engine Tools',
         rating: 4.8,

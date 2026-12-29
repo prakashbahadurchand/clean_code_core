@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
+
 import '../../loggers/flutter_logger.dart';
 
 /// Background message handler callback for FCM. Must be a top-level function.

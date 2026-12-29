@@ -234,82 +234,76 @@ void main() {
       },
     );
 
-    test(
-      'Validators.dateRules (dateAfter, dateBefore, dateBetween, pastDate, futureDate)',
-      () {
-        final now = DateTime.now();
-        final yesterday = now.subtract(const Duration(days: 1));
-        final tomorrow = now.add(const Duration(days: 1));
+    test('Validators.dateRules (dateAfter, dateBefore, dateBetween, pastDate, futureDate)', () {
+      final now = DateTime.now();
+      final yesterday = now.subtract(const Duration(days: 1));
+      final tomorrow = now.add(const Duration(days: 1));
 
-        final after = Validators.dateAfterRule(yesterday);
-        expect(after(now), isNull);
-        expect(after(yesterday.subtract(const Duration(days: 1))), isNotNull);
+      final after = Validators.dateAfterRule(yesterday);
+      expect(after(now), isNull);
+      expect(after(yesterday.subtract(const Duration(days: 1))), isNotNull);
 
-        final before = Validators.dateBeforeRule(tomorrow);
-        expect(before(now), isNull);
-        expect(before(tomorrow.add(const Duration(days: 1))), isNotNull);
+      final before = Validators.dateBeforeRule(tomorrow);
+      expect(before(now), isNull);
+      expect(before(tomorrow.add(const Duration(days: 1))), isNotNull);
 
-        final between = Validators.dateBetweenRule(yesterday, tomorrow);
-        expect(between(now), isNull);
-        expect(between(now.add(const Duration(days: 2))), isNotNull);
+      final between = Validators.dateBetweenRule(yesterday, tomorrow);
+      expect(between(now), isNull);
+      expect(between(now.add(const Duration(days: 2))), isNotNull);
 
-        final past = Validators.pastDateRule();
-        expect(past(yesterday), isNull);
-        expect(past(tomorrow), isNotNull);
+      final past = Validators.pastDateRule();
+      expect(past(yesterday), isNull);
+      expect(past(tomorrow), isNotNull);
 
-        final future = Validators.futureDateRule();
-        expect(future(tomorrow), isNull);
-        expect(future(yesterday), isNotNull);
-      },
-    );
+      final future = Validators.futureDateRule();
+      expect(future(tomorrow), isNull);
+      expect(future(yesterday), isNotNull);
+    });
 
-    test(
-      'Validators.strongPasswordRule, creditCardRule (Luhn), cvv, iban, uuid, ip, json, slug',
-      () {
-        final pass = Validators.strongPasswordRule();
-        expect(pass('short'), isNotNull);
-        expect(pass('nouppercase1!'), isNotNull);
-        expect(pass('NOLOWERCASE1!'), isNotNull);
-        expect(pass('NoNumber!'), isNotNull);
-        expect(pass('NoSpecial123'), isNotNull);
-        expect(pass('StrongP@ss123'), isNull);
+    test('Validators.strongPasswordRule, creditCardRule (Luhn), cvv, iban, uuid, ip, json, slug', () {
+      final pass = Validators.strongPasswordRule();
+      expect(pass('short'), isNotNull);
+      expect(pass('nouppercase1!'), isNotNull);
+      expect(pass('NOLOWERCASE1!'), isNotNull);
+      expect(pass('NoNumber!'), isNotNull);
+      expect(pass('NoSpecial123'), isNotNull);
+      expect(pass('StrongP@ss123'), isNull);
 
-        final cc = Validators.creditCardRule();
-        // Valid Luhn test card: 4532 0151 1283 0366
-        expect(cc('4532015112830366'), isNull);
-        expect(cc('4532015112830367'), isNotNull);
+      final cc = Validators.creditCardRule();
+      // Valid Luhn test card: 4532 0151 1283 0366
+      expect(cc('4532015112830366'), isNull);
+      expect(cc('4532015112830367'), isNotNull);
 
-        final cvv = Validators.cvvRule();
-        expect(cvv('12'), isNotNull);
-        expect(cvv('123'), isNull);
-        expect(cvv('1234'), isNull);
+      final cvv = Validators.cvvRule();
+      expect(cvv('12'), isNotNull);
+      expect(cvv('123'), isNull);
+      expect(cvv('1234'), isNull);
 
-        final iban = Validators.ibanRule();
-        expect(iban('invalid-iban'), isNotNull);
-        expect(iban('GB82WEST12345698765432'), isNull);
+      final iban = Validators.ibanRule();
+      expect(iban('invalid-iban'), isNotNull);
+      expect(iban('GB82WEST12345698765432'), isNull);
 
-        final uuid = Validators.uuidRule();
-        expect(uuid('1234'), isNotNull);
-        expect(uuid('c3983d5a-69b4-4e4b-9e45-81628d09f7a9'), isNull);
+      final uuid = Validators.uuidRule();
+      expect(uuid('1234'), isNotNull);
+      expect(uuid('c3983d5a-69b4-4e4b-9e45-81628d09f7a9'), isNull);
 
-        final ip = Validators.ipAddressRule();
-        expect(ip('999.999.999.999'), isNotNull);
-        expect(ip('192.168.1.1'), isNull);
+      final ip = Validators.ipAddressRule();
+      expect(ip('999.999.999.999'), isNotNull);
+      expect(ip('192.168.1.1'), isNull);
 
-        final json = Validators.jsonRule();
-        expect(json('{invalid json'), isNotNull);
-        expect(json('{"name": "Prakash"}'), isNull);
+      final json = Validators.jsonRule();
+      expect(json('{invalid json'), isNotNull);
+      expect(json('{"name": "Prakash"}'), isNull);
 
-        final slug = Validators.slugRule();
-        expect(slug('Invalid Slug!'), isNotNull);
-        expect(slug('flutter-prakash-core'), isNull);
-      },
-    );
+      final slug = Validators.slugRule();
+      expect(slug('Invalid Slug!'), isNotNull);
+      expect(slug('flutter-prakash-core'), isNull);
+    });
 
     test('Fluent ValidatorChain chaining builds pipeline correctly', () {
-      final chain = Validators.required(
-        'Field required',
-      ).email('Enter valid email').minLength(8, 'Min 8 chars');
+      final chain = Validators.required('Field required')
+          .email('Enter valid email')
+          .minLength(8, 'Min 8 chars');
 
       expect(chain.length, equals(3));
       expect(chain[0]('', 'Email'), equals('Field required'));

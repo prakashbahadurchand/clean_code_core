@@ -1,4 +1,5 @@
 export 'package:equatable/equatable.dart';
+
 export 'base_data_source.dart';
 export 'base_graphql_remote_source.dart';
 export 'base_model.dart';

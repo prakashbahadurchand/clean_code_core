@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// An enterprise-grade, responsive Toast notification overlay system.
 ///
@@ -176,10 +176,9 @@ class Toast {
       desktopAlignment: desktopAlignment,
     );
 
-    final DismissDirection dismissDirection = _calculateDismissDirection(
-      isMobile: isMobile,
-      desktopAlignment: desktopAlignment,
-    );
+    final dismissDirection = isMobile
+        ? DismissDirection.down
+        : DismissDirection.horizontal;
 
     final snackBar = SnackBar(
       duration: duration,
@@ -367,21 +366,6 @@ class Toast {
       left: 20,
       right: 20,
     );
-  }
-
-  /// Configures swipe dismissal direction depending on screen placement.
-  static DismissDirection _calculateDismissDirection({
-    required bool isMobile,
-    required Alignment desktopAlignment,
-  }) {
-    if (isMobile) return DismissDirection.down;
-
-    if (desktopAlignment == Alignment.topRight ||
-        desktopAlignment == Alignment.bottomRight) {
-      return DismissDirection.endToStart;
-    }
-
-    return DismissDirection.startToEnd;
   }
 }
 

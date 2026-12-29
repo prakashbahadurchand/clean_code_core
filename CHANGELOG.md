@@ -1,3 +1,18 @@
+## 2.0.0
+
+* **Flutter 3.50**:
+  * **Breaking change**: Requires Flutter 3.50.1 and Dart 3.14 or later.
+  * **Breaking change**: Uses `material_ui` instead of the deprecated `package:flutter/material.dart`. Types such as `ThemeData` differ between the two, so migrate your app with `dart fix --apply --code=migrate_design_widgets`.
+  * Upgraded to `bloc` 9.2.3 and `flutter_bloc` 9.1.4.
+  * The example builds with Android Gradle Plugin 9.3.1, Gradle 9.5.0 and Kotlin 2.4.20.
+* **Widgets**:
+  * **Fix**: `LoadingOverlay` now blocks back navigation, as documented.
+  * **Fix**: Desktop toasts can be swiped away in both directions; right-aligned ones only moved toward the center.
+  * **Fix**: Long lists scroll inside `showAppBottomSheet` instead of overflowing.
+  * **Fix**: `ReactiveSwitch` shows its validation error.
+* **Extensions**:
+  * **Fix**: `num.compact` returns `1.0M` for 999,950 instead of `1000.0K`.
+
 ## 1.1.0
 
 * **GraphQL Support** (Ferry or any `gql` client, no new dependencies):

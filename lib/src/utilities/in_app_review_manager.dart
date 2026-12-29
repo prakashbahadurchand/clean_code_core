@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+
 import '../loggers/flutter_logger.dart';
+
 import 'package:in_app_review/in_app_review.dart';
 
 /// Manager for handling native In-App Reviews and Store Listings.

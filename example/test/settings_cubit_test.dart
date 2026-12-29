@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clean_code_core/clean_code_core.dart' hide test;
 import 'package:clean_code_core_example/features/settings/data/datasources/settings_local_data_source.dart';

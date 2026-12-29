@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/core/core.dart';
 import 'package:clean_code_core_example/features/auth/presentation/blocs/forgot_password/forgot_password_cubit.dart';
@@ -47,8 +47,7 @@ class _ForgotPasswordForm extends StatelessWidget {
                 children: [
                   const AuthHeader(
                     title: 'Forgot Password?',
-                    subtitle:
-                        'Enter your email address to receive a 6-digit password reset code.',
+                    subtitle: 'Enter your email address to receive a 6-digit password reset code.',
                     icon: Icons.mark_email_read_outlined,
                   ),
                   const SizedBox(height: 32),

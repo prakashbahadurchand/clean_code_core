@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+
 import '../../form/bloc_status.dart';
 import '../../network/failure_mapper.dart';
 import '../../network/failures.dart';

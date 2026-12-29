@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../field.dart';
 
 /// A reactive switch that binds to a [Field<bool>].
 ///
-/// Wraps [SwitchListTile] with consistent styling and optional subtitle.
+/// Shows validation errors when the field is dirty, like `ReactiveCheckbox`.
 /// Auto-infers [title] from [Field.labelText].
 class ReactiveSwitch extends StatelessWidget {
   final Field<bool> field;
@@ -23,12 +24,26 @@ class ReactiveSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveTitle = title ?? field.labelText ?? '';
 
-    return SwitchListTile(
-      title: Text(effectiveTitle),
-      subtitle: subtitle != null ? Text(subtitle!) : null,
-      value: field.value,
-      onChanged: onChanged,
-      contentPadding: EdgeInsets.zero,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SwitchListTile(
+          title: Text(effectiveTitle),
+          subtitle: subtitle != null ? Text(subtitle!) : null,
+          value: field.value,
+          onChanged: onChanged,
+          contentPadding: EdgeInsets.zero,
+        ),
+        if (field.hasError)
+          Text(
+            field.error!,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+              fontSize: 12,
+            ),
+          ),
+      ],
     );
   }
 }

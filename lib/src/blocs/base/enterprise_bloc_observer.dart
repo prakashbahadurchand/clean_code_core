@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../loggers/flutter_logger.dart';
 
 /// Enterprise BLoC observer with configurable structured logging.

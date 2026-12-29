@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/config/config.dart';
 import 'package:clean_code_core_example/core/di/injection.dart';
@@ -137,9 +137,8 @@ class DashboardView extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 'Quick Engine Actions',
-                style: Theme.of(
-                  ctx,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(ctx).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 20),
               Row(

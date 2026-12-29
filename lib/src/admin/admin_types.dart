@@ -1,5 +1,5 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Screen breakpoint categories for responsive admin panel layouts.
 enum AdminBreakpointType {
@@ -44,8 +44,10 @@ enum MetricCardVariant {
 }
 
 /// Callback signature when an admin navigation item is selected.
-typedef AdminNavDestinationCallback =
-    void Function(AdminNavItem item, int index);
+typedef AdminNavDestinationCallback = void Function(
+  AdminNavItem item,
+  int index,
+);
 
 /// Role-based access predicate to evaluate permission.
 typedef AdminUserRolePredicate = bool Function(List<String>? requiredRoles);

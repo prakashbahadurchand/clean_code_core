@@ -3,6 +3,7 @@ import 'dart:ui' show ErrorCallback;
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
+
 import '../../loggers/flutter_logger.dart';
 
 /// Firebase Crashlytics manager for automated Flutter exception capturing,

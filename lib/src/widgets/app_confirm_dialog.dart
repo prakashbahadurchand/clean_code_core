@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Displays a Material 3 confirmation dialog and returns `true` if confirmed.
 Future<bool> showAppConfirmDialog(

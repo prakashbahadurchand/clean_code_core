@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -124,8 +124,7 @@ class _DevtoolsPreferencesTabViewState
                         final ok = await _confirm(
                           context,
                           title: 'Clear all preferences?',
-                          message:
-                              'This will remove all SharedPreferences AND Secure Storage keys for this app.',
+                          message: 'This will remove all SharedPreferences AND Secure Storage keys for this app.',
                           confirmText: 'Clear All',
                         );
                         if (!ok) return;

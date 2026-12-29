@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A 4-sided rounded [InputBorder] that reports [isOutline] as `false` so
 /// Flutter's [InputDecorator] animates the floating label **inside** the box

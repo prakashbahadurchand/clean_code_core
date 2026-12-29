@@ -703,9 +703,8 @@ class Validators {
       final str = value.toString().trim();
       if (str.isEmpty) return null;
       final name = fieldName ?? 'IP address';
-      final isIpv4 = RegExp(
-        r'^((25[0-5]|(2[0-4]|1\d|[1-9]|)\d)\.?\b){4}$',
-      ).hasMatch(str);
+      final isIpv4 = RegExp(r'^((25[0-5]|(2[0-4]|1\d|[1-9]|)\d)\.?\b){4}$')
+          .hasMatch(str);
       final isIpv6 = _isIpv6(str);
       return isIpv4 || isIpv6 ? null : (customMessage ?? 'Enter a valid $name');
     };

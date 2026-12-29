@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+
 import 'validators.dart';
 
 const Object _sentinel = Object();

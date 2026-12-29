@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 
 @RoutePage()
@@ -17,9 +17,8 @@ class AdminOrdersPage extends StatelessWidget {
             children: [
               Text(
                 'Orders Management',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.headlineMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               ElevatedButton.icon(
                 onPressed: () {},
