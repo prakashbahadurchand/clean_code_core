@@ -3,8 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../storage/secure_storage.dart';
 
 enum StorageSource { sharedPrefs, secureStorage }
 
@@ -26,7 +27,8 @@ class DevtoolsPreferencesTabView extends StatefulWidget {
 class _DevtoolsPreferencesTabViewState
     extends State<DevtoolsPreferencesTabView> {
   SharedPreferences? _prefs;
-  final _secureStorage = const FlutterSecureStorage();
+  // Same options as the app: iOS only finds items of a matching accessibility.
+  final SecureStorage _secureStorage = const CleanCodeSecureStorage();
 
   List<StorageItem> _allItems = [];
   String _q = '';
@@ -148,7 +150,7 @@ class _DevtoolsPreferencesTabViewState
             onAdd: (source, k, type, raw) async {
               try {
                 if (source == StorageSource.secureStorage) {
-                  await _secureStorage.write(key: k, value: raw);
+                  await _secureStorage.write(k, raw);
                 } else {
                   await _setTyped(_prefs!, k, type, raw);
                 }
@@ -245,7 +247,7 @@ class _DevtoolsPreferencesTabViewState
 
     if (result.action == _PrefEditAction.delete) {
       if (item.source == StorageSource.secureStorage) {
-        await _secureStorage.delete(key: item.key);
+        await _secureStorage.delete(item.key);
       } else {
         await _prefs!.remove(item.key);
       }
@@ -259,7 +261,7 @@ class _DevtoolsPreferencesTabViewState
     if (result.action == _PrefEditAction.save) {
       try {
         if (item.source == StorageSource.secureStorage) {
-          await _secureStorage.write(key: item.key, value: result.rawValue);
+          await _secureStorage.write(item.key, result.rawValue);
         } else {
           final inferred = _inferType(item.value);
           await _setTyped(_prefs!, item.key, inferred, result.rawValue);
@@ -285,7 +287,8 @@ PrefValueType _inferType(Object? v) {
   if (v is bool) return PrefValueType.bool;
   if (v is int) return PrefValueType.int;
   if (v is double) return PrefValueType.double;
-  if (v is List<String>) return PrefValueType.stringList;
+  // Reloaded from disk, lists come back as `List<Object?>`.
+  if (v is List) return PrefValueType.stringList;
   return PrefValueType.string;
 }
 
@@ -355,6 +358,17 @@ String _pretty(String raw) {
       final decoded = json.decode(t);
       return const JsonEncoder.withIndent('  ').convert(decoded);
     } catch (_) {}
+  }
+  return raw;
+}
+
+/// Undoes [_pretty]; text that is not a JSON object or list is left alone.
+String _compact(String raw) {
+  try {
+    final decoded = json.decode(raw);
+    if (decoded is Map || decoded is List) return jsonEncode(decoded);
+  } on FormatException {
+    // Not JSON.
   }
   return raw;
 }
@@ -569,12 +583,23 @@ class _PrefEditorSheet extends StatefulWidget {
 
 class _PrefEditorSheetState extends State<_PrefEditorSheet> {
   late final TextEditingController _ctrl;
-  bool _prettyJson = true;
+  bool _prettyJson = false;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = TextEditingController(text: widget.item.value?.toString() ?? '');
+    _ctrl = TextEditingController(text: _rawText);
+  }
+
+  /// Lists are shown as JSON, which is what saving parses back.
+  String get _rawText {
+    final value = widget.item.value;
+    return value is List ? jsonEncode(value) : value?.toString() ?? '';
+  }
+
+  void _togglePretty(bool pretty) {
+    setState(() => _prettyJson = pretty);
+    _ctrl.text = pretty ? _pretty(_ctrl.text) : _compact(_ctrl.text);
   }
 
   @override
@@ -628,7 +653,7 @@ class _PrefEditorSheetState extends State<_PrefEditorSheet> {
                   FilterChip(
                     label: const Text('Pretty JSON'),
                     selected: _prettyJson,
-                    onSelected: (v) => setState(() => _prettyJson = v),
+                    onSelected: _togglePretty,
                   ),
                   const Spacer(),
                   TextButton.icon(
@@ -675,8 +700,9 @@ class _PrefEditorSheetState extends State<_PrefEditorSheet> {
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: () {
+                        // Formatting is for reading: store it compact.
                         final raw = _prettyJson
-                            ? _pretty(_ctrl.text)
+                            ? _compact(_ctrl.text)
                             : _ctrl.text;
                         Navigator.pop(
                           context,

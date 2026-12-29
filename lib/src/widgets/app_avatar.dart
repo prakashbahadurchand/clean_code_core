@@ -21,21 +21,21 @@ class AppAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+    // The initials sit under the image, so they also cover a failed load.
     final avatar = CircleAvatar(
       radius: radius,
       backgroundColor: scheme.primaryContainer,
-      backgroundImage: hasImage ? NetworkImage(imageUrl!) : null,
-      child: !hasImage
-          ? Text(
-              (initials != null && initials!.isNotEmpty)
-                  ? initials![0].toUpperCase()
-                  : '?',
-              style: TextStyle(
-                color: scheme.onPrimaryContainer,
-                fontWeight: FontWeight.bold,
-              ),
-            )
-          : null,
+      foregroundImage: hasImage ? NetworkImage(imageUrl!) : null,
+      onForegroundImageError: hasImage ? (_, _) {} : null,
+      child: Text(
+        (initials != null && initials!.isNotEmpty)
+            ? initials!.characters.first.toUpperCase()
+            : '?',
+        style: TextStyle(
+          color: scheme.onPrimaryContainer,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
     );
 
     if (!showOnlineBadge) return avatar;

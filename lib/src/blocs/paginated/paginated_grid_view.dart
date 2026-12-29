@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'paginated_cubit.dart';
+import 'paginated_search_bar.dart';
 import 'paginated_state.dart';
 
 /// A reactive, zero-boilerplate paginated grid widget that binds directly
@@ -39,27 +40,10 @@ class PaginatedGridView<T, C extends PaginatedCubit<T, F>, F>
         return Column(
           children: [
             if (showSearchBar)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: SearchBar(
-                  hintText: searchHint,
-                  leading: const Icon(Icons.search),
-                  trailing: state.searchQuery.isNotEmpty
-                      ? [
-                          IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () => cubit.onSearchChanged(''),
-                          ),
-                        ]
-                      : null,
-                  onChanged: cubit.onSearchChanged,
-                  elevation: const WidgetStatePropertyAll(0.5),
-                  shape: WidgetStatePropertyAll(
-                    RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
+              PaginatedSearchBar(
+                query: state.searchQuery,
+                hintText: searchHint,
+                onChanged: cubit.onSearchChanged,
               ),
             ?header,
             Expanded(

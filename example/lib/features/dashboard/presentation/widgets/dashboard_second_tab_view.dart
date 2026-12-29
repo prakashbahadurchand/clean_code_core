@@ -21,6 +21,7 @@ class _DashboardSecondTabViewState extends State<DashboardSecondTabView>
   late SampleFormCubit _formCubit;
   late SamplePagingCubit _pagingCubit;
   late SampleSearchBloc _searchBloc;
+  final _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -35,6 +36,7 @@ class _DashboardSecondTabViewState extends State<DashboardSecondTabView>
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     _fetchCubit.close();
     _formCubit.close();
     _pagingCubit.close();
@@ -109,67 +111,70 @@ class _DashboardSecondTabViewState extends State<DashboardSecondTabView>
   }
 
   Widget _buildFormDemo() {
-    return ReactiveFormListener<SampleFormCubit, SampleFormState>(
-      successMessage: 'Form submitted successfully!',
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Formz + FormCubit Demo',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Validation updates automatically. Fine-grained BlocSelectors ensure 60fps renders on large forms.',
-              style: TextStyle(color: Colors.grey),
-            ),
-            const SizedBox(height: 16),
-            BlocSelector<SampleFormCubit, SampleFormState, Field<String>>(
-              bloc: _formCubit,
-              selector: (state) => state.fullName,
-              builder: (context, fullName) {
-                return ReactiveTextField(
-                  field: fullName,
-                  onChanged: _formCubit.onFullNameChanged,
-                  prefixIcon: const Icon(Icons.person_outline),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            BlocSelector<SampleFormCubit, SampleFormState, Field<String>>(
-              bloc: _formCubit,
-              selector: (state) => state.email,
-              builder: (context, email) {
-                return ReactiveTextField(
-                  field: email,
-                  onChanged: _formCubit.onEmailChanged,
-                  keyboardType: TextInputType.emailAddress,
-                  prefixIcon: const Icon(Icons.email_outlined),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            BlocSelector<SampleFormCubit, SampleFormState, Field<String>>(
-              bloc: _formCubit,
-              selector: (state) => state.password,
-              builder: (context, password) {
-                return ReactiveTextField(
-                  field: password,
-                  onChanged: _formCubit.onPasswordChanged,
-                  obscureText: true,
-                  prefixIcon: const Icon(Icons.lock_outline),
-                );
-              },
-            ),
-            const SizedBox(height: 20),
-            ReactiveFormButton<SampleFormCubit, SampleFormState>(
-              label: 'Submit Form',
-              onPressed: _formCubit.submit,
-              requireValid: false,
-            ),
-          ],
+    return BlocProvider.value(
+      value: _formCubit,
+      child: ReactiveFormListener<SampleFormCubit, SampleFormState>(
+        successMessage: 'Form submitted successfully!',
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Formz + FormCubit Demo',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Validation updates automatically. Fine-grained BlocSelectors ensure 60fps renders on large forms.',
+                style: TextStyle(color: Colors.grey),
+              ),
+              const SizedBox(height: 16),
+              BlocSelector<SampleFormCubit, SampleFormState, Field<String>>(
+                bloc: _formCubit,
+                selector: (state) => state.fullName,
+                builder: (context, fullName) {
+                  return ReactiveTextField(
+                    field: fullName,
+                    onChanged: _formCubit.onFullNameChanged,
+                    prefixIcon: const Icon(Icons.person_outline),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              BlocSelector<SampleFormCubit, SampleFormState, Field<String>>(
+                bloc: _formCubit,
+                selector: (state) => state.email,
+                builder: (context, email) {
+                  return ReactiveTextField(
+                    field: email,
+                    onChanged: _formCubit.onEmailChanged,
+                    keyboardType: TextInputType.emailAddress,
+                    prefixIcon: const Icon(Icons.email_outlined),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              BlocSelector<SampleFormCubit, SampleFormState, Field<String>>(
+                bloc: _formCubit,
+                selector: (state) => state.password,
+                builder: (context, password) {
+                  return ReactiveTextField(
+                    field: password,
+                    onChanged: _formCubit.onPasswordChanged,
+                    obscureText: true,
+                    prefixIcon: const Icon(Icons.lock_outline),
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
+              ReactiveFormButton<SampleFormCubit, SampleFormState>(
+                label: 'Submit Form',
+                onPressed: _formCubit.submit,
+                requireValid: false,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -202,13 +207,20 @@ class _DashboardSecondTabViewState extends State<DashboardSecondTabView>
       child: Column(
         children: [
           TextField(
+            controller: _searchController,
             onChanged: (val) => _searchBloc.add(SearchQueryChangedEvent(val)),
             decoration: InputDecoration(
               hintText: 'Search features (RxDart 300ms debounced)...',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.clear),
-                onPressed: () => _searchBloc.add(const ClearSearchEvent()),
+                onPressed: () {
+                  _searchController.clear();
+                  _searchBloc
+                    ..add(const ClearSearchEvent())
+                    // Replaces a query still waiting for the debounce.
+                    ..add(const SearchQueryChangedEvent(''));
+                },
               ),
               border: const OutlineInputBorder(),
             ),

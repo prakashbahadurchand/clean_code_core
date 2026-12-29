@@ -7,7 +7,6 @@ abstract final class AppConstants {
 
   // Storage Keys
   static const String keyOnboardingCompleted = 'is_onboarding_completed';
-  static const String keyUserToken = 'user_auth_token';
   static const String keyBiometricsEnabled = 'pref_biometrics_enabled';
   static const String keyNotificationsEnabled = 'pref_notifications_enabled';
   static const String keyAnalyticsEnabled = 'pref_analytics_enabled';

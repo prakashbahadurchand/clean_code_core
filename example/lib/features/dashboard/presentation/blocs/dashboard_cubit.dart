@@ -80,7 +80,11 @@ class DashboardCubit extends BaseCubit<DashboardState> {
   }
 
   Future<void> clearCache() async {
-    await _repository.clearCache();
-    emitEffect(const ShowToastEffect('Cache cleared successfully!'));
+    final result = await _repository.clearCache();
+    result.when(
+      success: (_) =>
+          emitEffect(const ShowToastEffect('Cache cleared successfully!')),
+      error: (failure) => emitEffect(ShowToastEffect(failure.errorMessage)),
+    );
   }
 }

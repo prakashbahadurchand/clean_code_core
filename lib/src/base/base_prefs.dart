@@ -59,8 +59,15 @@ abstract class BasePrefs {
     return getJson(key: key, fromJson: fromJson);
   }
 
-  static T? _getValue<T>(String key, {T? defaultValue}) {
+  /// Reads [key], typing lists as `List<String>`: once reloaded from disk the
+  /// platform hands them back as `List<Object?>`.
+  static Object? _read(String key) {
     final value = prefs.get(key);
+    return value is List ? value.cast<String>().toList() : value;
+  }
+
+  static T? _getValue<T>(String key, {T? defaultValue}) {
+    final value = _read(key);
     if (value == null) return defaultValue;
     // Return the stored value only if it matches the requested type.
     // Otherwise, return the provided default instead of throwing a TypeError.
@@ -136,7 +143,7 @@ abstract class BasePrefs {
   static int getAllocatedSize() {
     var totalSize = 0;
     for (final key in prefs.getKeys()) {
-      final value = prefs.get(key);
+      final value = _read(key);
       if (value is String) {
         totalSize += value.length;
       } else if (value is int) {
@@ -164,14 +171,14 @@ abstract class BasePrefs {
   static Map<String, dynamic> getAllValues() {
     final values = <String, dynamic>{};
     for (final key in prefs.getKeys()) {
-      values[key] = prefs.get(key);
+      values[key] = _read(key);
     }
     return values;
   }
 
   // Get key type
   static String getKeyType(String key) {
-    final value = prefs.get(key);
+    final value = _read(key);
     if (value is String) {
       return 'String';
     } else if (value is int) {

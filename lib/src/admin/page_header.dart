@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'admin_navigation.dart';
 import 'admin_types.dart';
 
 /// Standardized enterprise page-level header containing dynamic breadcrumbs,
@@ -102,6 +103,9 @@ class PageHeader extends StatelessWidget {
         children: List.generate(breadcrumbs.length, (index) {
           final item = breadcrumbs[index];
           final isLast = index == breadcrumbs.length - 1;
+          final onTap = isLast
+              ? null
+              : resolveAdminTap(context, onTap: item.onTap, route: item.route);
 
           final textWidget = Text(
             item.label,
@@ -117,9 +121,9 @@ class PageHeader extends StatelessWidget {
           return Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (item.onTap != null && !isLast)
+              if (onTap != null)
                 InkWell(
-                  onTap: item.onTap,
+                  onTap: onTap,
                   borderRadius: const BorderRadius.all(Radius.circular(4)),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(

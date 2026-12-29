@@ -83,7 +83,10 @@ class _DevtoolsAppDataStorageTabViewState
             showHidden: _showHidden,
             sortBySize: _sortBySize,
             onReload: _loadRoots,
-            onToggleHidden: (v) => setState(() => _showHidden = v),
+            onToggleHidden: (v) => setState(() {
+              _showHidden = v;
+              _sizeCache.clear(); // Totals depend on it.
+            }),
             onToggleSort: (v) => setState(() => _sortBySize = v),
             onHelp: () => _snack(
               context,
@@ -101,7 +104,7 @@ class _DevtoolsAppDataStorageTabViewState
                   title: r.label,
                   path: r.dir.path,
                   child: _FsNodeTile(
-                    node: _FsNode.root(r.label, r.dir),
+                    node: r.node,
                     showHidden: _showHidden,
                     sortBySize: _sortBySize,
                     sizeCache: _sizeCache,
@@ -166,9 +169,12 @@ class _Toolbar extends StatelessWidget {
 }
 
 class _RootDir {
-  _RootDir(this.label, this.dir);
+  _RootDir(this.label, this.dir) : node = _FsNode.root(label, dir);
   final String label;
   final Directory dir;
+
+  /// Kept here so what was loaded survives rebuilds of the tab.
+  final _FsNode node;
 }
 
 class _FsNode {
@@ -239,6 +245,7 @@ class _RootTile extends StatelessWidget {
 
 class _FsNodeTile extends StatefulWidget {
   const _FsNodeTile({
+    super.key,
     required this.node,
     required this.showHidden,
     required this.sortBySize,
@@ -265,6 +272,21 @@ class _FsNodeTileState extends State<_FsNodeTile> {
   int _visitedFiles = 0;
   int _visitedDirs = 0;
   bool _cancel = false;
+
+  @override
+  void didUpdateWidget(_FsNodeTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final node = widget.node;
+    if (oldWidget.showHidden != widget.showHidden) {
+      node
+        ..loaded = false
+        ..totalBytes = null;
+      if (_expanded) unawaited(_loadChildren());
+    } else if (oldWidget.sortBySize != widget.sortBySize) {
+      final children = node.children;
+      if (children != null) _sort(children, widget.sortBySize);
+    }
+  }
 
   Future<void> _toggle() async {
     if (_expanded) {
@@ -610,6 +632,7 @@ class _FsNodeTileState extends State<_FsNodeTile> {
               final c = kids[i];
               if (c.isDir) {
                 return _FsNodeTile(
+                  key: ValueKey(c.path),
                   node: c,
                   showHidden: widget.showHidden,
                   sortBySize: widget.sortBySize,

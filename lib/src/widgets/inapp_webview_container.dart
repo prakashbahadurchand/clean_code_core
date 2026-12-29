@@ -261,7 +261,8 @@ class _InAppWebViewContainerState extends State<InAppWebViewContainer> {
             widget.onPageFinished?.call(url);
           },
           onWebResourceError: (WebResourceError error) {
-            if (mounted) {
+            // A failed image or script must not replace a working page.
+            if (mounted && error.isForMainFrame != false) {
               setState(() {
                 _lastError = error;
               });

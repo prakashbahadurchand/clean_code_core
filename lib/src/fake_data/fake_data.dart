@@ -42,7 +42,9 @@ class Fake {
   // 1. IMAGES & MEDIA MOCKS
   // ===========================================================================
 
-  /// Generates a placeholder image URL using Unsplash or Picsum.
+  /// Generates a placeholder image URL using Picsum.
+  ///
+  /// [seed] or [category] always give the same picture.
   static String imageUrl({
     int width = 400,
     int height = 400,
@@ -53,7 +55,7 @@ class Fake {
       return 'https://picsum.photos/seed/$seed/$width/$height';
     }
     if (category != null && category.isNotEmpty) {
-      return 'https://images.unsplash.com/photo-1500000000000?auto=format&fit=crop&w=$width&h=$height&q=80&keywords=$category';
+      return 'https://picsum.photos/seed/${Uri.encodeComponent(category)}/$width/$height';
     }
     return 'https://picsum.photos/id/${_faker.randomGenerator.integer(1000)}/$width/$height';
   }
@@ -61,9 +63,11 @@ class Fake {
   /// Generates an avatar image URL.
   static String avatarUrl({int size = 200, String? gender}) {
     final id = _faker.randomGenerator.integer(99);
-    final selectedGender =
-        gender?.toLowerCase() ??
-        (_faker.randomGenerator.boolean() ? 'men' : 'women');
+    final selectedGender = switch (gender?.toLowerCase()) {
+      'men' || 'man' || 'male' => 'men',
+      'women' || 'woman' || 'female' => 'women',
+      _ => _faker.randomGenerator.boolean() ? 'men' : 'women',
+    };
     return 'https://randomuser.me/api/portraits/$selectedGender/$id.jpg';
   }
 

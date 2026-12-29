@@ -1,3 +1,4 @@
+import 'package:clean_code_core/storage.dart';
 import 'package:clean_code_core_example/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:clean_code_core_example/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:clean_code_core_example/features/auth/data/models/auth_user_model.dart';
@@ -21,7 +22,10 @@ import 'package:clean_code_core_example/features/auth/presentation/blocs/reset_p
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'in_memory_secure_storage.dart';
+
 void main() {
+  late InMemorySecureStorage storage;
   late AuthLocalDataSource localDataSource;
   late AuthRemoteDataSource remoteDataSource;
   late AuthRepository authRepository;
@@ -29,7 +33,8 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    localDataSource = AuthLocalDataSource(prefs);
+    storage = InMemorySecureStorage();
+    localDataSource = AuthLocalDataSource(prefs, storage);
     remoteDataSource = AuthRemoteDataSource();
     authRepository = AuthRepositoryImpl(localDataSource, remoteDataSource);
   });
@@ -68,6 +73,24 @@ void main() {
       await cubit.submit();
 
       expect(cubit.state.status.isSuccess, isTrue);
+      cubit.close();
+    });
+
+    test('login keeps tokens in secure storage only', () async {
+      final cubit = LoginCubit(LoginUseCase(authRepository));
+      cubit.onEmailChanged('demo@example.com');
+      cubit.onPasswordChanged('secret123');
+      await cubit.submit();
+
+      final token = await storage.read(CleanCodeStorageKeys.accessToken);
+      expect(token, isNotEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().map(prefs.get), isNot(contains(token)));
+      expect(authRepository.isAuthenticated, isTrue);
+
+      await authRepository.logout();
+      expect(storage.values, isEmpty);
+      expect(authRepository.isAuthenticated, isFalse);
       cubit.close();
     });
   });

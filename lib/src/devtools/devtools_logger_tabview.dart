@@ -303,18 +303,13 @@ class _DevtoolsLoggerTabViewState extends State<DevtoolsLoggerTabView> {
     ).showSnackBar(const SnackBar(content: Text('Copied latest log line')));
   }
 
-  // Color _levelColor(ThemeData theme, DevtoolsLogLevel level) {
-  //   switch (level) {
-  //     case DevtoolsLogLevel.debug:
-  //       return theme.colorScheme.onSurfaceVariant;
-  //     case DevtoolsLogLevel.info:
-  //       return theme.colorScheme.primary;
-  //     case DevtoolsLogLevel.warn:
-  //       return theme.colorScheme.tertiary;
-  //     case DevtoolsLogLevel.error:
-  //       return theme.colorScheme.error;
-  //   }
-  // }
+  Color _levelColor(ColorScheme scheme, DevtoolsLogLevel level) =>
+      switch (level) {
+        DevtoolsLogLevel.debug => scheme.onSurfaceVariant,
+        DevtoolsLogLevel.info => scheme.primary,
+        DevtoolsLogLevel.warn => scheme.tertiary,
+        DevtoolsLogLevel.error => scheme.error,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -368,7 +363,6 @@ class _DevtoolsLoggerTabViewState extends State<DevtoolsLoggerTabView> {
                       itemBuilder: (context, i) {
                         final sn = i + 1;
                         final e = list[i];
-                        // final levelColor = _levelColor(theme, e.level);
 
                         return InkWell(
                           onLongPress: () async {
@@ -386,8 +380,26 @@ class _DevtoolsLoggerTabViewState extends State<DevtoolsLoggerTabView> {
                                 horizontal: 12,
                                 vertical: 6,
                               ),
-                              child: SelectableText(
-                                '$sn. ${_formatLine(e)}',
+                              child: SelectableText.rich(
+                                TextSpan(
+                                  text: '$sn. ${_formatLabel(e)}  ',
+                                  style: TextStyle(
+                                    color: _levelColor(
+                                      theme.colorScheme,
+                                      e.level,
+                                    ),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: _formatLine(e),
+                                      style: TextStyle(
+                                        color: theme.colorScheme.onSurface,
+                                        fontWeight: FontWeight.normal,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   fontFamily: 'monospace',
                                   height: 1.25,
@@ -418,18 +430,18 @@ class _DevtoolsLoggerTabViewState extends State<DevtoolsLoggerTabView> {
     );
   }
 
-  String _formatLine(DevtoolsLogEntry e) {
-    // final time = _hhmmss(e.time);
-    // final tag = (e.tag == null || e.tag!.trim().isEmpty) ? '' : ' [${e.tag}]';
-    final err = e.error == null ? '' : ' | error: ${e.error}';
-    // Keep list view compact; stacktrace is available via export/copy row.
-    return '${e.message}$err';
+  /// `12:04:31 ERROR [TAG]`.
+  String _formatLabel(DevtoolsLogEntry e) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final time =
+        '${two(e.time.hour)}:${two(e.time.minute)}:${two(e.time.second)}';
+    final tag = e.tag?.trim() ?? '';
+    return '$time ${e.level.name.toUpperCase()}${tag.isEmpty ? '' : ' [$tag]'}';
   }
 
-  // String _hhmmss(DateTime t) {
-  //   String two(int n) => n.toString().padLeft(2, '0');
-  //   return '${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
-  // }
+  // Stack traces stay out of the list; copying an entry includes them.
+  String _formatLine(DevtoolsLogEntry e) =>
+      e.error == null ? e.message : '${e.message} | error: ${e.error}';
 }
 
 class _Toolbar extends StatelessWidget {

@@ -22,7 +22,17 @@ abstract class CleanCodeRouteGuard extends AutoRouteGuard {
     NavigationResolver resolver,
     StackRouter router,
   ) async {
-    final allowed = await canNavigate(resolver);
+    var allowed = false;
+    try {
+      allowed = await canNavigate(resolver);
+    } catch (error, stackTrace) {
+      // An unresolved guard would leave the navigation hanging forever.
+      FlutterLogger.error(
+        'Route guard failed for ${resolver.route.name}',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
     if (allowed) {
       resolver.next();
     } else {

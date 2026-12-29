@@ -1,6 +1,7 @@
 import '../blocs/base/base_cubit.dart';
 import 'bloc_status.dart';
 import 'form_mixin.dart';
+import '../network/failure_mapper.dart';
 import '../network/result.dart';
 
 /// A base state interface that all form states must satisfy.
@@ -48,7 +49,11 @@ abstract class FormCubit<S extends FormState> extends BaseCubit<S> {
   Future<Result<dynamic>> performSubmit();
 
   /// Standard submit flow: dirty → validate → loading → API → result.
+  ///
+  /// Ignored while a submission is already running.
   Future<void> submit() async {
+    if (state.status.isLoading) return;
+
     // 1. Force all fields dirty to show errors
     final evaluatedState = state.makeAllDirty() as S;
     safeEmit(evaluatedState);
@@ -67,7 +72,12 @@ abstract class FormCubit<S extends FormState> extends BaseCubit<S> {
     safeEmit(evaluatedState.copyWithStatus(const BlocStatus.loading()) as S);
 
     // 4. Execute and map result
-    final result = await performSubmit();
+    Result<dynamic> result;
+    try {
+      result = await performSubmit();
+    } catch (error) {
+      result = Result.error(FailureMapper.fromError(error));
+    }
     result.when(
       success: (_) =>
           safeEmit(state.copyWithStatus(const BlocStatus.success()) as S),

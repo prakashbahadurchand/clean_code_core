@@ -68,8 +68,16 @@ class Field<T> with Equatable {
   // ── Mutators (return new instances) ───────────────────────────────────────
 
   /// Updates the value, marks the field as dirty, and clears any previous custom error.
-  Field<T> update(T newValue) =>
-      copyWith(value: newValue, isDirty: true, customError: null);
+  ///
+  /// Unlike [copyWith], this can set a nullable field back to `null`.
+  Field<T> update(T newValue) => Field<T>(
+    labelText: labelText,
+    hintText: hintText,
+    helperText: helperText,
+    value: newValue,
+    isDirty: true,
+    validators: validators,
+  );
 
   /// Attaches a custom error (e.g., from server response) and marks field as dirty.
   Field<T> setError(String? error) =>
@@ -82,6 +90,8 @@ class Field<T> with Equatable {
   Field<T> makeDirty() => copyWith(isDirty: true);
 
   /// Creates a copy with optional overrides.
+  ///
+  /// A `null` [value] keeps the current one; use [update] to clear a field.
   Field<T> copyWith({
     String? labelText,
     String? hintText,

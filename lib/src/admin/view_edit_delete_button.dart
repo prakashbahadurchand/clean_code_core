@@ -218,7 +218,9 @@ class _ViewEditDeleteButtonState extends State<ViewEditDeleteButton> {
               ),
             ),
           if (widget.canDelete && widget.onDelete != null) ...[
-            if (widget.canView || widget.canEdit) const PopupMenuDivider(),
+            if ((widget.canView && widget.onView != null) ||
+                (widget.canEdit && widget.onEdit != null))
+              const PopupMenuDivider(),
             PopupMenuItem<_ActionType>(
               value: _ActionType.delete,
               child: Row(
@@ -226,7 +228,7 @@ class _ViewEditDeleteButtonState extends State<ViewEditDeleteButton> {
                   Icon(widget.deleteIcon, size: 20, color: errorColor),
                   const SizedBox(width: 12),
                   Text(
-                    'Delete',
+                    widget.confirmDeleteText,
                     style: TextStyle(
                       color: errorColor,
                       fontWeight: FontWeight.bold,
@@ -289,7 +291,8 @@ class _ViewEditDeleteButtonState extends State<ViewEditDeleteButton> {
         Overlay.of(context).context.findRenderObject() as RenderBox?;
 
     if (renderBox == null || overlay == null) {
-      await _executeAction(_ActionType.delete, widget.onDelete);
+      // Nothing to anchor the popup to: still never delete unconfirmed.
+      await _showDeleteConfirmationDialog(context);
       return;
     }
 

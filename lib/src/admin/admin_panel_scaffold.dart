@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'admin_navigation.dart';
 import 'admin_theme_config.dart';
 import 'admin_types.dart';
 
 /// Enterprise-grade, adaptive layout shell featuring collapsible sidebar rails,
 /// persistent top-bar action menus, role-based visibility, and mobile drawer/navigation bar.
 class AdminPanelScaffold extends StatefulWidget {
-  /// Currently active destination index.
+  /// Currently active destination, as an index into [items].
   final int selectedIndex;
 
   /// Callback triggered when a top-level destination is selected.
+  ///
+  /// Receives an index into [items], whether or not roles hide some of them.
   final ValueChanged<int> onDestinationSelected;
 
   /// Full navigation destination hierarchy.
@@ -40,6 +43,8 @@ class AdminPanelScaffold extends StatefulWidget {
   final Widget? sidebarFooter;
 
   /// Active user roles for role-based navigation filtering.
+  ///
+  /// `null` turns filtering off; an empty list hides every restricted item.
   final List<String>? currentUserRoles;
 
   /// Custom theme configuration override. Falls back to [AdminTheme.of(context)].
@@ -95,13 +100,25 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
   }
 
   /// Filters items based on [AdminPanelScaffold.currentUserRoles].
-  List<AdminNavItem> get _filteredItems {
-    if (widget.currentUserRoles == null || widget.currentUserRoles!.isEmpty) {
-      return widget.items;
+  /// Items the user may see, each with its index in [AdminPanelScaffold.items].
+  List<(int, AdminNavItem)> get _visibleItems {
+    final roles = widget.currentUserRoles;
+    if (roles == null) return widget.items.indexed.toList();
+
+    final visible = <(int, AdminNavItem)>[];
+    for (final (index, item) in widget.items.indexed) {
+      if (!item.isVisibleForRoles(roles)) continue;
+      if (!item.hasChildren) {
+        visible.add((index, item));
+        continue;
+      }
+      final children = item.children
+          .where((child) => child.isVisibleForRoles(roles))
+          .toList();
+      if (children.isEmpty) continue;
+      visible.add((index, item.copyWith(children: children)));
     }
-    return widget.items
-        .where((item) => item.isVisibleForRoles(widget.currentUserRoles))
-        .toList();
+    return visible;
   }
 
   @override
@@ -112,7 +129,14 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
 
     final bool isMobile = screenWidth < config.mobileBreakpoint;
     final bool isDesktop = screenWidth >= config.desktopBreakpoint;
-    final items = _filteredItems;
+    final visibleItems = _visibleItems;
+    final items = [for (final (_, item) in visibleItems) item];
+    // -1 when the active destination is hidden from this user.
+    final selectedIndex = visibleItems.indexWhere(
+      (entry) => entry.$1 == widget.selectedIndex,
+    );
+    void onSelected(int index) =>
+        widget.onDestinationSelected(visibleItems[index].$1);
 
     final effectiveContentBg =
         widget.backgroundColor ??
@@ -121,10 +145,18 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
 
     return Scaffold(
       appBar: isMobile
-          ? (widget.appBar ?? _buildDefaultMobileAppBar(context, items, config))
+          ? (widget.appBar ??
+                _buildDefaultMobileAppBar(items, selectedIndex, config))
           : null,
       drawer: isMobile
-          ? _buildMobileDrawer(context, items, theme, config)
+          ? _buildMobileDrawer(
+              context,
+              items,
+              selectedIndex,
+              onSelected,
+              theme,
+              config,
+            )
           : null,
       backgroundColor: effectiveContentBg,
       body: Row(
@@ -133,8 +165,8 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
           if (!isMobile)
             _AdminSidebar(
               items: items,
-              selectedIndex: widget.selectedIndex,
-              onDestinationSelected: widget.onDestinationSelected,
+              selectedIndex: selectedIndex,
+              onDestinationSelected: onSelected,
               isExpanded: isDesktop && _isRailExpanded,
               canToggleExpand: isDesktop,
               onToggleExpand: _toggleRail,
@@ -159,10 +191,9 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
                 if (!isMobile)
                   _AdminTopHeader(
                     title: widget.pageTitle,
-                    defaultTitle:
-                        items.isNotEmpty && widget.selectedIndex < items.length
-                        ? items[widget.selectedIndex].label
-                        : '',
+                    defaultTitle: selectedIndex == -1
+                        ? ''
+                        : items[selectedIndex].label,
                     headerActions: widget.headerActions,
                     userProfileHeader: widget.userProfileHeader,
                     config: config,
@@ -186,19 +217,17 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
       // Mobile Bottom Navigation Bar
       bottomNavigationBar: isMobile
           ? (widget.bottomNavigationBar ??
-                _buildDefaultMobileBottomNav(context, items, theme))
+                _buildDefaultMobileBottomNav(items, selectedIndex, onSelected))
           : null,
     );
   }
 
   PreferredSizeWidget _buildDefaultMobileAppBar(
-    BuildContext context,
     List<AdminNavItem> items,
+    int selectedIndex,
     AdminThemeConfig config,
   ) {
-    final currentItem = items.isNotEmpty && widget.selectedIndex < items.length
-        ? items[widget.selectedIndex]
-        : null;
+    final currentItem = selectedIndex == -1 ? null : items[selectedIndex];
 
     return AppBar(
       title: widget.pageTitle ?? Text(currentItem?.label ?? ''),
@@ -216,32 +245,31 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
   }
 
   Widget? _buildDefaultMobileBottomNav(
-    BuildContext context,
     List<AdminNavItem> items,
-    ThemeData theme,
+    int selectedIndex,
+    ValueChanged<int> onSelected,
   ) {
     // Only show selectable items that have no header/divider flags
-    final actionableItems = items
-        .where((it) => !it.isDivider && !it.isHeader)
+    final actionable = items.indexed
+        .where((entry) => !entry.$2.isDivider && !entry.$2.isHeader)
         .take(5)
         .toList();
 
-    if (actionableItems.isEmpty) return null;
+    // NavigationBar needs at least two destinations; the drawer covers the rest.
+    if (actionable.length < 2) return null;
 
-    // Resolve active index within actionable items
-    final activeActionableIndex = widget.selectedIndex < actionableItems.length
-        ? widget.selectedIndex
-        : 0;
+    final activeIndex = actionable.indexWhere(
+      (entry) => entry.$1 == selectedIndex,
+    );
 
     return NavigationBar(
-      selectedIndex: activeActionableIndex,
-      onDestinationSelected: (idx) {
-        final originalIdx = items.indexOf(actionableItems[idx]);
-        if (originalIdx != -1) {
-          widget.onDestinationSelected(originalIdx);
-        }
+      selectedIndex: activeIndex == -1 ? 0 : activeIndex,
+      onDestinationSelected: (position) {
+        final (index, item) = actionable[position];
+        (item.onTap ?? () => onSelected(index))();
       },
-      destinations: actionableItems.map((item) {
+      destinations: actionable.map((entry) {
+        final item = entry.$2;
         return NavigationDestination(
           icon: _buildIconWithBadge(item, false),
           selectedIcon: _buildIconWithBadge(item, true),
@@ -254,6 +282,8 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
   Widget _buildMobileDrawer(
     BuildContext context,
     List<AdminNavItem> items,
+    int selectedIndex,
+    ValueChanged<int> onSelected,
     ThemeData theme,
     AdminThemeConfig config,
   ) {
@@ -312,7 +342,7 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
                   );
                 }
 
-                final isSelected = index == widget.selectedIndex;
+                final isSelected = index == selectedIndex;
 
                 if (item.hasChildren) {
                   return ExpansionTile(
@@ -334,8 +364,14 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
                             ? _buildBadgePill(childItem)
                             : null,
                         onTap: () {
+                          // Resolved first: popping unmounts this context.
+                          final onTap = resolveAdminTap(
+                            context,
+                            onTap: childItem.onTap,
+                            route: childItem.route,
+                          );
                           Navigator.pop(context);
-                          childItem.onTap?.call();
+                          onTap?.call();
                         },
                       );
                     }).toList(),
@@ -366,7 +402,7 @@ class _AdminPanelScaffoldState extends State<AdminPanelScaffold> {
                     if (item.onTap != null) {
                       item.onTap!();
                     } else {
-                      widget.onDestinationSelected(index);
+                      onSelected(index);
                     }
                   },
                 );
@@ -673,7 +709,11 @@ class _AdminSidebar extends StatelessWidget {
       return PopupMenuButton<AdminNavItem>(
         tooltip: item.label,
         offset: const Offset(72, 0),
-        onSelected: (child) => child.onTap?.call(),
+        onSelected: (child) => resolveAdminTap(
+          context,
+          onTap: child.onTap,
+          route: child.route,
+        )?.call(),
         itemBuilder: (context) => item.children.map((child) {
           return PopupMenuItem<AdminNavItem>(
             value: child,
@@ -763,7 +803,11 @@ class _AdminSidebar extends StatelessWidget {
             leading: Icon(child.icon, size: 18),
             title: Text(child.label, style: const TextStyle(fontSize: 13)),
             trailing: child.badgeText != null ? _buildBadge(child) : null,
-            onTap: () => child.onTap?.call(),
+            onTap: resolveAdminTap(
+              context,
+              onTap: child.onTap,
+              route: child.route,
+            ),
           );
         }).toList(),
       );

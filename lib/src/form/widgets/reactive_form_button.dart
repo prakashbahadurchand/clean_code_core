@@ -57,10 +57,7 @@ class ReactiveFormButton<C extends FormCubit<S>, S extends FormState>
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Icon(icon, size: 20),
             label: effectiveChild,
@@ -74,10 +71,7 @@ class ReactiveFormButton<C extends FormCubit<S>, S extends FormState>
               ? const SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : effectiveChild,
         );

@@ -10,39 +10,82 @@ Future<String?> showAppPromptDialog(
   String initialValue = '',
   String confirmLabel = 'Submit',
   String cancelLabel = 'Cancel',
-}) async {
-  final controller = TextEditingController(text: initialValue);
-  try {
-    return await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (message != null) ...[Text(message), const SizedBox(height: 12)],
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: InputDecoration(hintText: hintText),
-            ),
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _PromptDialog(
+      title: title,
+      message: message,
+      hintText: hintText,
+      initialValue: initialValue,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+    ),
+  );
+}
+
+/// Owns the controller, which has to outlive the dialog's exit animation.
+class _PromptDialog extends StatefulWidget {
+  const _PromptDialog({
+    required this.title,
+    required this.message,
+    required this.hintText,
+    required this.initialValue,
+    required this.confirmLabel,
+    required this.cancelLabel,
+  });
+
+  final String title;
+  final String? message;
+  final String? hintText;
+  final String initialValue;
+  final String confirmLabel;
+  final String cancelLabel;
+
+  @override
+  State<_PromptDialog> createState() => _PromptDialogState();
+}
+
+class _PromptDialogState extends State<_PromptDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop(_controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.message != null) ...[
+            Text(widget.message!),
+            const SizedBox(height: 12),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(cancelLabel),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: Text(confirmLabel),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            decoration: InputDecoration(hintText: widget.hintText),
+            onSubmitted: (_) => _submit(),
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.cancelLabel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
+      ],
     );
-  } finally {
-    controller.dispose();
   }
 }

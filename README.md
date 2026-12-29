@@ -526,6 +526,9 @@ Toast.info('New message received.');
 Block UI during critical background operations:
 
 ```dart
+// Once at startup, so it can find the navigator:
+LoadingOverlay.navigatorKey = appRouter.navigatorKey;
+
 LoadingOverlay.show(autoHideInSeconds: 10);
 await performHeavySync();
 LoadingOverlay.hide();

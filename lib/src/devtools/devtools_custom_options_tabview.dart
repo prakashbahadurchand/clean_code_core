@@ -35,6 +35,7 @@ class DevtoolsCustomOptionsStore {
 
   final List<DevtoolsCustomOption> _options = [];
   final Map<String, bool> _overrides = {};
+  SharedPreferences? _prefs;
 
   /// The registered option list. Unmodifiable.
   List<DevtoolsCustomOption> get options => List.unmodifiable(_options);
@@ -50,6 +51,13 @@ class DevtoolsCustomOptionsStore {
     } else {
       _options[idx] = option;
     }
+    // Options registered after [load] still get their saved value.
+    _restore(option);
+  }
+
+  void _restore(DevtoolsCustomOption option) {
+    final persisted = _prefs?.getBool(_prefKey(option.key));
+    if (persisted != null) _overrides[option.key] = persisted;
   }
 
   /// Registers a batch of options.
@@ -70,18 +78,14 @@ class DevtoolsCustomOptionsStore {
   void clear() {
     _options.clear();
     _overrides.clear();
+    _prefs = null;
     loaded = false;
   }
 
   /// Loads persisted overrides from [SharedPreferences].
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    for (final option in _options) {
-      final persisted = prefs.getBool(_prefKey(option.key));
-      if (persisted != null) {
-        _overrides[option.key] = persisted;
-      }
-    }
+    _prefs = await SharedPreferences.getInstance();
+    _options.forEach(_restore);
     loaded = true;
   }
 

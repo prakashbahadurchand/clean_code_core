@@ -110,22 +110,22 @@ class DebugBanner extends StatelessWidget {
       DebugBannerPosition.bottomRight => BannerLocation.bottomEnd,
     };
 
-    return Directionality(
+    // Directions go to the banner only, so right-to-left apps keep theirs.
+    return Banner(
+      message: bannerText,
       textDirection: TextDirection.ltr,
-      child: Banner(
-        message: bannerText,
-        location: bannerLocation,
-        color: _bannerColor,
-        textStyle:
-            textStyle ??
-            const TextStyle(
-              color: Colors.white,
-              fontSize: 9,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
-            ),
-        child: child,
-      ),
+      layoutDirection: TextDirection.ltr,
+      location: bannerLocation,
+      color: _bannerColor,
+      textStyle:
+          textStyle ??
+          const TextStyle(
+            color: Colors.white,
+            fontSize: 9,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+          ),
+      child: child,
     );
   }
 }

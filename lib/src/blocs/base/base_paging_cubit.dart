@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../network/failure_mapper.dart';
 import '../../network/result.dart';
 import '../../form/bloc_status.dart';
 
@@ -41,7 +42,12 @@ abstract class BasePagingCubit<T> extends Cubit<BasePagingState<T>> {
     final nextPage = state.currentPage + 1;
     emit(state.copyWith(status: const BlocStatus.loading()));
 
-    final result = await fetchPage(nextPage, pageSize);
+    Result<List<T>> result;
+    try {
+      result = await fetchPage(nextPage, pageSize);
+    } catch (error) {
+      result = Result.error(FailureMapper.fromError(error));
+    }
     if (isClosed || loadId != _loadId) return;
     result.when(
       success: (items) {

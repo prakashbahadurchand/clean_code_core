@@ -26,6 +26,7 @@ import 'package:clean_code_core_example/features/splash/presentation/pages/splas
 
 part 'app_router.gr.dart';
 
+@lazySingleton
 @AutoRouterConfig(replaceInRouteName: 'Page|Screen,Route')
 class AppRouter extends RootStackRouter {
   @override
@@ -38,10 +39,7 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: EmailVerificationRoute.page),
     AutoRoute(page: ResetPasswordRoute.page),
     AutoRoute(page: ChangePasswordRoute.page),
-    AutoRoute(
-      page: DashboardRoute.page,
-      guards: [const ExampleAuthGuard(isAuthenticated: true)],
-    ),
+    AutoRoute(page: DashboardRoute.page, guards: [const ExampleAuthGuard()]),
     AutoRoute(page: AdMobShowcaseRoute.page),
     AutoRoute(page: SettingsRoute.page),
     AutoRoute(page: FeedbackRoute.page),
@@ -51,7 +49,7 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: TermsAndConditionsRoute.page),
     AutoRoute(
       page: AdminPanelShellRoute.page,
-      path: '/',
+      path: '/admin',
       children: [
         AutoRoute(
           page: AdminOverviewRoute.page,
