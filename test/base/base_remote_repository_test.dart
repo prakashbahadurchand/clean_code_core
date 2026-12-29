@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clean_code_core/src/base/base.dart';
 import 'package:clean_code_core/src/network/network.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gql_exec/gql_exec.dart' show GraphQLError;
 
 class _Repository extends BaseRemoteRepository {
   const _Repository();
@@ -16,6 +17,22 @@ class _CustomRepository extends BaseRemoteRepository {
       error is FormatException
       ? const CacheFailure('custom')
       : super.mapFailure(error, stackTrace);
+}
+
+class _ReportingRepository extends BaseRemoteRepository {
+  _ReportingRepository();
+  final reports = <(Object, Failure)>[];
+
+  @override
+  Map<String, FailureBuilder> get failureCodes => const {
+    'EMAIL_TAKEN': ValidationFailure.new,
+  };
+
+  @override
+  void onError(Object error, StackTrace stackTrace, Failure failure) {
+    reports.add((error, failure));
+    if (error is StateError) throw Exception('reporting is broken');
+  }
 }
 
 class _ParseMapper extends Mapper<String, int> {
@@ -108,6 +125,32 @@ void main() {
           .single;
       expect(result.dataOrNull, [1, 2]);
     });
+  });
+
+  test('onError sees each failure once, and codes are mapped', () async {
+    final reporting = _ReportingRepository();
+    const taken = GraphQLRemoteException([
+      GraphQLError(message: 'Taken', extensions: {'code': 'EMAIL_TAKEN'}),
+    ]);
+    await reporting.safeCall<int>(() async => throw taken);
+    await reporting
+        .safeMappedStream(() => Stream<String>.error(offline), mapper)
+        .last;
+    await reporting.safeCall(() async => 1);
+    expect(reporting.reports, [
+      (taken, const ValidationFailure('Taken')),
+      (offline, const NetworkFailure()),
+    ]);
+  });
+
+  test('a broken onError does not break the call', () async {
+    final uncaught = <Object>[];
+    final result = await runZonedGuarded(
+      () => _ReportingRepository().safeCall<int>(() => throw StateError('x')),
+      (error, _) => uncaught.add(error),
+    );
+    expect(result!.failureOrNull, isA<UnexpectedFailure>());
+    expect(uncaught, hasLength(1));
   });
 
   test('mapFailure override applies to calls and streams', () async {

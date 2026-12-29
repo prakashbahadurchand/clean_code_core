@@ -34,7 +34,7 @@
 ## 🌟 Key Architectural Highlights
 
 * 🎯 **Clean Architecture & SOLID Enforced**: Strictly concrete Data Sources and Repositories with zero unnecessary abstractions or domain pollution.
-* ⚡ **Complete BLoC State Management**: `BaseCubit`, `BaseBloc`, `BaseUiCubit`, `BasePagingCubit`, and `EnterpriseBlocObserver`.
+* ⚡ **Complete BLoC State Management**: `BaseCubit`, `BaseBloc`, `BaseUiCubit`, `BasePagingCubit`, `BasePaginatedCubit`, `ModelFormCubit`, and `EnterpriseBlocObserver`.
 * 🪄 **One-Shot UI Side-Effects Stream**: Dispatches Toasts, Navigations, and Dialogs cleanly without polluting state trees via `CleanCodeEffectListener`.
 * 📝 **Declarative Reactive Forms**: Type-safe validation chains (`Field<T>`, `Validators`, `ReactiveTextField`, `ReactivePinCodeField`, `ReactiveDropdown`, `ReactiveCheckbox`, `ReactiveSwitch`, `ReactiveFormButton`).
 * 🛡️ **Type-Safe Sealed `Result<T>`**: Full failure/exception encapsulation for seamless asynchronous network and storage handling.
@@ -118,15 +118,28 @@ class UserProfileCubit extends BaseUiCubit<UserProfile> {
   }
 }
 
-// 2. Consume in UI with Pattern Matching
-BlocBuilder<UserProfileCubit, UiState<UserProfile>>(
-  builder: (context, state) => switch (state) {
-    UiInitial() || UiLoading() => const Center(child: CircularProgressIndicator()),
-    UiFailure(:final message) => ErrorRetryWidget(message: message),
-    UiSuccess(:final data) => ProfileCard(user: data),
-  },
+// 2. Consume in UI
+UiStateBuilder<UserProfileCubit, UserProfile>(
+  onRetry: context.read<UserProfileCubit>().retry,
+  onSuccess: (context, profile) => ProfileCard(user: profile),
 );
+
+// 3. Leaf widgets rebuild only when their own value changes
+UiDataSelector<UserProfileCubit, UserProfile, (String, String?)>(
+  selector: (profile) => (profile.name, profile.avatarUrl),
+  fallback: const ProfileHeaderSkeleton(),
+  builder: (context, value) => ProfileHeader(name: value.$1, url: value.$2),
+);
+final isLoading = context.isUiLoading<UserProfileCubit>();
 ```
+
+* When calls overlap, only the latest response is used.
+* `retry()` repeats the last call.
+* `keepDataOnLoading: true` keeps the data on screen for pull-to-refresh.
+* Override `onFailure` to react to every failure in one place.
+
+Building your own cubit? `SafeEmitMixin`, `EffectEmitterMixin`,
+`RequestGuardMixin` and `DebouncedActionMixin` work on any `Cubit`.
 
 #### 🚀 Single-Shot UI Effects (`CleanCodeEffectListener`)
 Dispatches one-time events (toasts, navigation routes, alerts) without polluting the state stream:
@@ -159,6 +172,21 @@ class UserPagingCubit extends BasePagingCubit<User> {
 }
 ```
 
+For cursor-based APIs extend `BasePaginatedCubit`. `PagingListView` shows both,
+and with `keyOf` an item is never listed twice:
+
+```dart
+class PostsCubit extends BasePaginatedCubit<Post> {
+  PostsCubit(this._repo) : super(keyOf: (post) => post.id);
+  final PostRepository _repo;
+
+  // Returns a PaginatedResult: the items and a PagingInfo with the end cursor.
+  @override
+  Future<Result<PaginatedResult<Post>>> fetch(PageRequest request) =>
+      _repo.getPosts(first: request.size, after: request.after);
+}
+```
+
 ---
 
 ### 📝 2. Reactive Forms Framework (`BaseFormCubit` & `Field<T>`)
@@ -167,37 +195,51 @@ Declarative, type-safe reactive forms with auto-inferred labels, hints, validati
 
 ```dart
 // 1. Define State
-class LoginFormState extends FormCubitState {
+class LoginFormState extends FormCubitState<UserProfile> {
+  const LoginFormState({
+    required this.email,
+    required this.password,
+    super.status,
+    super.isValid,
+    super.failure,
+    super.result,
+  });
+
+  LoginFormState.initial()
+    : this(email: Fields.email(), password: Fields.password(minLength: 6));
+
   final Field<String> email;
   final Field<String> password;
 
-  LoginFormState({
-    Field<String>? email,
-    Field<String>? password,
-    super.status = FormStatus.initial,
-  })  : email = email ?? Fields.email(),
-        password = password ?? Fields.password(minLength: 6);
-
   @override
-  List<Field<dynamic>> get fields => [email, password];
-
   LoginFormState copyWith({
     Field<String>? email,
     Field<String>? password,
     FormStatus? status,
+    bool? isValid,
+    Failure? failure,
+    UserProfile? result,
   }) {
+    final newEmail = email ?? this.email;
+    final newPassword = password ?? this.password;
     return LoginFormState(
-      email: email ?? this.email,
-      password: password ?? this.password,
+      email: newEmail,
+      password: newPassword,
       status: status ?? this.status,
+      isValid: newEmail.isValid && newPassword.isValid,
+      failure: failure,
+      result: result ?? this.result,
     );
   }
+
+  @override
+  List<Object?> get props => [...super.props, email, password];
 }
 
 // 2. Define Cubit
 @injectable
 class LoginCubit extends BaseFormCubit<LoginFormState, UserProfile> {
-  LoginCubit(this._authRepo) : super(LoginFormState());
+  LoginCubit(this._authRepo) : super(LoginFormState.initial());
   final AuthRepository _authRepo;
 
   void emailChanged(String val) => emit(state.copyWith(email: state.email(val)));
@@ -210,6 +252,43 @@ class LoginCubit extends BaseFormCubit<LoginFormState, UserProfile> {
     );
   }
 }
+```
+
+#### One model instead of fields (`ModelFormCubit`)
+
+When a form edits an existing model, such as a Freezed class, keep the model as
+the state. Dirty and touched tracking, double-submit protection and `reset()`
+are built in, and server errors in `ValidationFailure.errors` land on their
+fields:
+
+```dart
+class ProfileCubit extends ModelFormCubit<Profile, Unit> {
+  ProfileCubit(this._repo, super.initialData);
+  final ProfileRepository _repo;
+
+  void nameChanged(String name) =>
+      updateField('name', state.data.copyWith(name: name));
+
+  @override
+  Map<String, String> validate(Profile data) => {
+    if (data.name.isEmpty) 'name': 'Enter your name',
+  };
+
+  @override
+  Future<Result<Unit>> performSubmit(Profile data) => _repo.save(data);
+}
+
+// Typing here does not rebuild the other inputs.
+FormFieldSelector<ProfileCubit, Profile, String>(
+  fieldKey: 'name',
+  value: (profile) => profile.name,
+  builder: (context, field) => TextFormField(
+    initialValue: field.value,
+    enabled: !field.isSubmitting,
+    onChanged: context.read<ProfileCubit>().nameChanged,
+    decoration: InputDecoration(errorText: field.error),
+  ),
+);
 ```
 
 Available Reactive Form Components:
@@ -273,6 +352,12 @@ import 'package:gql_http_link/gql_http_link.dart' show HttpLink;
 final client = Client(
   link: Link.from([
     const GraphQLLoggerLink(), // Debug builds only; redacts tokens & passwords.
+    // Adds the token. Expired tokens are refreshed once, then requests resent.
+    GraphQLAuthLink(
+      getToken: () => storage.read(CleanCodeStorageKeys.accessToken),
+      refreshToken: authApi.refresh, // Stores and returns the new token.
+      onSessionExpired: authCubit.logout,
+    ),
     HttpLink('https://api.example.com/graphql'),
   ]),
 );
@@ -359,7 +444,7 @@ class UserRepositoryImpl extends BaseRemoteRepository
 }
 ```
 
-**4. Presentation: cubit**
+**4. Presentation: cubit and widget**
 
 ```dart
 @injectable
@@ -369,6 +454,11 @@ class UserCubit extends BaseUiCubit<User> {
 
   Future<void> load(String id) => executeResult(call: () => _getUser(id));
 }
+
+UiStateBuilder<UserCubit, User>(
+  onRetry: context.read<UserCubit>().retry,
+  onSuccess: (context, user) => Text(user.name),
+);
 ```
 
 For live data, `executeStream(call: _repository.watchUsers)` emits a state per
@@ -376,28 +466,44 @@ event and cancels itself when the cubit closes. To react to the cause of an
 error, read it from the state: `UiFailure(failure: NetworkFailure())`.
 
 `execute` completes with the first response, so use `FetchPolicy.NetworkOnly`
-when a one-shot read must be fresh. Errors reach the cubit as a `Failure`:
+when a one-shot read must be fresh. It gives up after 30 seconds: override
+`timeout` in the source, or pass it per call. Errors reach the cubit as a `Failure`:
 
 | Error | `Failure` |
 | --- | --- |
 | No connection, or the request never got a response | `NetworkFailure` |
-| `TimeoutException` | `TimeoutFailure` |
-| HTTP 401/403, `UNAUTHENTICATED`, `UNAUTHORIZED`, `FORBIDDEN` | `AuthFailure` |
-| `BAD_USER_INPUT` | `ValidationFailure` |
+| Timeout | `TimeoutFailure` |
+| HTTP 401/403, `UNAUTHENTICATED`, `UNAUTHORIZED`, `TOKEN_EXPIRED`, `FORBIDDEN` | `AuthFailure` |
+| `BAD_USER_INPUT`, `VALIDATION_ERROR` | `ValidationFailure` (with field `errors`) |
 | Any other GraphQL error | `ServerFailure` (with `code`) |
 | Other HTTP status, or empty data | `ServerFailure` |
 | Malformed request or response | `ParsingFailure` |
 
-For backend-specific codes, override `mapFailure` in your repository:
+Map your backend's own codes, and report errors, once in a shared base class:
 
 ```dart
-@override
-Failure mapFailure(Object error, StackTrace stackTrace) => switch (error) {
-  GraphQLRemoteException(code: 'EMAIL_TAKEN') => const ValidationFailure(
-    'This email is already registered',
-  ),
-  _ => super.mapFailure(error, stackTrace),
-};
+abstract class AppRepository extends BaseRemoteRepository {
+  const AppRepository();
+
+  @override
+  Map<String, FailureBuilder> get failureCodes => const {
+    'EMAIL_TAKEN': ValidationFailure.new,
+  };
+
+  @override
+  void onError(Object error, StackTrace stackTrace, Failure failure) =>
+      FirebaseCrashlytics.instance.recordError(error, stackTrace);
+}
+```
+
+**5. Test without a server**
+
+```dart
+import 'package:clean_code_core/testing.dart';
+
+final link = FakeLink.data({'user': {'id': '1', 'name': 'Ada'}});
+// Also: FakeLink.graphQLError('Nope', code: 'FORBIDDEN'), FakeLink.failure(e)
+expect(link.requests.single.variables, {'id': '1'});
 ```
 
 ---

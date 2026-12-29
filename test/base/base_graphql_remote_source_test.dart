@@ -94,6 +94,27 @@ void main() {
     });
   });
 
+  test('execute times out and cancels the request', () async {
+    var cancelled = false;
+    final silent = StreamController<GraphQLPayload<_Json>>(
+      onCancel: () => cancelled = true,
+    );
+    addTearDown(silent.close);
+    final call = source.execute(
+      silent.stream,
+      (data) => data['name'] as String?,
+      timeout: const Duration(milliseconds: 5),
+    );
+    Object? error;
+    try {
+      await call;
+    } catch (e) {
+      error = e;
+    }
+    expect(FailureMapper.fromError(error!), const TimeoutFailure());
+    expect(cancelled, isTrue);
+  });
+
   test('watch keeps emitting after an error', () {
     expect(
       source.names(

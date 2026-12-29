@@ -56,7 +56,7 @@ class _UserCubit extends BaseUiCubit<_User> {
 void main() {
   _UserCubit cubitFor(Response response) {
     final link = Link.from([
-      GraphQLLoggerLink(output: (_) {}),
+      GraphQLLoggerLink(onLog: (_) {}),
       Link.function((_, [_]) => Stream.value(response)),
     ]);
     final cubit = _UserCubit(

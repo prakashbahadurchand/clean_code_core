@@ -10,7 +10,7 @@ import 'graphql_log_utils.dart';
 
 /// Pretty-prints every GraphQL operation flowing through the [Link] chain:
 /// the document, request variables, and response data/errors, tagged with
-/// the round-trip duration. Logs in debug builds only.
+/// the round-trip duration. Logs in debug builds only, unless [enabled] is set.
 ///
 /// Values of sensitive keys (passwords, tokens, secrets, one-time codes) are
 /// redacted from variables and data, and request headers are never printed.
@@ -19,17 +19,21 @@ class GraphQLLoggerLink extends Link {
   /// Creates a [GraphQLLoggerLink].
   ///
   /// [sensitiveKeys] are extra, case-insensitive field names to redact.
-  /// [output] replaces the default `dart:developer` log.
+  /// [onLog] replaces the default `dart:developer` log.
   const GraphQLLoggerLink({
     this.sensitiveKeys = const {},
-    this.output = _developerLog,
+    this.enabled = kDebugMode,
+    this.onLog = _developerLog,
   });
 
   /// Extra field names whose values are redacted.
   final Set<String> sensitiveKeys;
 
   /// Receives each formatted log entry.
-  final void Function(String message) output;
+  final void Function(String message) onLog;
+
+  /// Whether to log at all; by default only in debug builds.
+  final bool enabled;
 
   static const String _dividerTilde =
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~';
@@ -43,7 +47,7 @@ class GraphQLLoggerLink extends Link {
     if (forward == null) {
       throw StateError('GraphQLLoggerLink must be followed by another link');
     }
-    if (!kDebugMode) return forward(request);
+    if (!enabled) return forward(request);
 
     final String name = request.operation.operationName ?? 'UnknownOperation';
     final int colorSeed = name.hashCode;
@@ -85,7 +89,7 @@ class GraphQLLoggerLink extends Link {
     sections.forEach((String label, String body) {
       buffer.write('$label: \n$body\n$_dividerDotted\n');
     });
-    output(buffer.toString());
+    onLog(buffer.toString());
   }
 
   Object? _redact(Object? value) =>

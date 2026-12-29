@@ -21,7 +21,7 @@ void main() {
     Stream<Response> Function() respond, {
     Set<String> sensitiveKeys = const {},
   }) => Link.from([
-    GraphQLLoggerLink(output: logs.add, sensitiveKeys: sensitiveKeys),
+    GraphQLLoggerLink(onLog: logs.add, sensitiveKeys: sensitiveKeys),
     Link.function((_, [_]) => respond()),
   ]).request(request);
 
@@ -128,6 +128,16 @@ void main() {
       emitsError(same(error)),
     );
     expect(logs.last, allOf(contains('status 400'), contains('Bad query')));
+  });
+
+  test('enabled: false logs nothing', () async {
+    const response = Response(response: {});
+    final link = Link.from([
+      GraphQLLoggerLink(onLog: logs.add, enabled: false),
+      Link.function((_, [_]) => Stream.value(response)),
+    ]);
+    expect(await link.request(_request()).single, same(response));
+    expect(logs, isEmpty);
   });
 
   test('explains a missing terminating link', () {

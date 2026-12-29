@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Base class for all side-effects emitted by [BaseCubit].
 ///
@@ -9,12 +10,19 @@ abstract class CleanCodeEffect {
   const CleanCodeEffect();
 }
 
+/// The effects this package handles itself. Sealed, so a `switch` over a
+/// [UiEffect] is checked for completeness; app-specific effects extend
+/// [CleanCodeEffect].
+sealed class UiEffect extends CleanCodeEffect {
+  const UiEffect();
+}
+
 /// Emits a toast/snackbar message to the UI layer.
 ///
 /// ```dart
 /// emitEffect(const ShowToastEffect('Item saved successfully!'));
 /// ```
-class ShowToastEffect extends CleanCodeEffect {
+class ShowToastEffect extends UiEffect {
   final String message;
   const ShowToastEffect(this.message);
 
@@ -23,7 +31,7 @@ class ShowToastEffect extends CleanCodeEffect {
 }
 
 /// Emits a navigation signal to the UI layer.
-class NavigateEffect extends CleanCodeEffect {
+class NavigateEffect extends UiEffect {
   final String route;
   final Object? arguments;
   const NavigateEffect(this.route, {this.arguments});
@@ -33,13 +41,25 @@ class NavigateEffect extends CleanCodeEffect {
 }
 
 /// Emits a dialog show signal to the UI layer.
-class ShowDialogEffect extends CleanCodeEffect {
+class ShowDialogEffect extends UiEffect {
   final String title;
   final String message;
   const ShowDialogEffect({required this.title, required this.message});
 
   @override
   String toString() => 'ShowDialogEffect($title: $message)';
+}
+
+/// Strength of a [HapticEffect].
+enum HapticType { selection, light, medium, heavy }
+
+/// Emits a haptic feedback signal to the UI layer.
+class HapticEffect extends UiEffect {
+  final HapticType type;
+  const HapticEffect([this.type = HapticType.light]);
+
+  @override
+  String toString() => 'HapticEffect(${type.name})';
 }
 
 /// Interface for components (such as [BaseCubit] and [BaseBloc]) that emit one-shot [CleanCodeEffect] instances.
@@ -166,7 +186,7 @@ class _CleanCodeEffectListenerState extends State<CleanCodeEffectListener> {
       return;
     }
 
-    // Default handling for common effect types
+    if (effect is! UiEffect) return;
     switch (effect) {
       case ShowToastEffect(:final message):
         ScaffoldMessenger.of(context)
@@ -180,8 +200,29 @@ class _CleanCodeEffectListenerState extends State<CleanCodeEffectListener> {
           );
       case NavigateEffect(:final route, :final arguments):
         unawaited(Navigator.of(context).pushNamed(route, arguments: arguments));
-      default:
-        break;
+      case ShowDialogEffect(:final title, :final message):
+        unawaited(
+          showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text(title),
+              content: Text(message),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(MaterialLocalizations.of(context).okButtonLabel),
+                ),
+              ],
+            ),
+          ),
+        );
+      case HapticEffect(:final type):
+        unawaited(switch (type) {
+          HapticType.selection => HapticFeedback.selectionClick(),
+          HapticType.light => HapticFeedback.lightImpact(),
+          HapticType.medium => HapticFeedback.mediumImpact(),
+          HapticType.heavy => HapticFeedback.heavyImpact(),
+        });
     }
   }
 

@@ -5,15 +5,20 @@
   * Added `BaseRemoteRepository` with `safeCall`, `safeMappedCall`, `safeMappedListCall`, `safeMappedStream`, and an overridable `mapFailure`.
   * Added `Mapper<M, E>` for model-to-entity conversion, with `.list` for collections.
   * Added the sealed `RemoteException` (`GraphQLRemoteException`, `EmptyDataException`).
+  * Added `GraphQLAuthLink`, which attaches the access token, refreshes it once for all rejected operations, resends them, and calls `onSessionExpired` only when the refresh is refused.
+  * `execute` times out after 30 seconds by default (`timeout`).
+  * Added `BaseRemoteRepository.failureCodes` to map backend error codes, and the `onError` hook to report errors.
+  * Added `FakeLink` in the new `testing.dart` entry point.
 * **Error Handling**:
   * Added `FailureMapper`, now used by `Result.fromAsync`, with support for GraphQL and `LinkException` errors.
   * Added optional `ServerFailure.code`, which keeps a GraphQL error's `extensions['code']`.
+  * Field errors of GraphQL validation errors and of HTTP 400/422 responses are kept in `ValidationFailure.errors`.
   * **Behavior change**: `SocketException`, `TlsException`, `HttpException` and `DioException` now map to specific failures instead of `UnexpectedFailure`.
   * **Fix**: Exceptions extending `AppException` now compare by value.
 * **GraphQLLoggerLink**:
   * **Behavior change**: Logs in debug builds only; previously also in profile builds.
   * Redacts passwords, tokens and other sensitive values from variables and data, and no longer prints request headers when a link fails.
-  * Logs GraphQL error codes and paths. Added `sensitiveKeys` and `output` options.
+  * Logs GraphQL error codes and paths. Added `enabled`, `sensitiveKeys` and `onLog` options.
 * **DevTools**:
   * **Fix**: `DevtoolsGraphqlLink` no longer swallows link errors; callers never saw them while the inspector was attached.
   * Rebuilt the GraphQL inspector: split view on wide screens, type/error/in-flight filters, live subscriptions, cancelled operations, HTTP status, headers, error codes, highlighted documents, and copy as JSON.
@@ -27,6 +32,14 @@
 * **State Management**:
   * Added `BaseUiCubit.executeStream` for `Stream<Result<T>>`.
   * Added `UiFailure.failure` and `UiState.failureOrNull`, exposing the domain `Failure` behind an error message.
+  * `BaseUiCubit` ignores stale responses, turns thrown errors into failures, and has `retry()`, `onFailure`, an optional initial state, and `showLoading`/`keepDataOnLoading` for pull-to-refresh.
+  * Added `BasePaginatedCubit` for cursor- or offset-based lists, with `keyOf` deduplication, `PagingInfo` and `PaginatedResult`. `BasePagingCubit` is built on it, and `PagingListView` shows both.
+  * Added `ModelFormCubit` for forms that edit one model: dirty and touched tracking, server field errors, and `reset()`.
+  * Added `UiSelector`, `UiDataSelector`, `FormFieldSelector`, `context.isUiLoading` and `context.selectUiData` for selective rebuilds, and `UiStateBuilder.onRetry`.
+  * Added `SafeEmitMixin`, `EffectEmitterMixin`, `RequestGuardMixin` and `DebouncedActionMixin`.
+  * Added the sealed `UiEffect` for the built-in effects, and `HapticEffect`.
+  * **Behavior change**: `CleanCodeEffectListener` without `onEffect` now shows `ShowDialogEffect`, which it used to ignore.
+  * **Fix**: `BaseBloc.handleResult` no longer stays in loading when the call throws.
   * **Fix**: `BasePagingCubit` crashed on its first page, and could mix in a page superseded by `refresh()`.
   * **Fix**: `PaginatedListView`, `PaginatedGridView` and `PaginatedSliverList` never loaded their first page. Paging now also stops after a short page, and `insertItem`/`updateItem`/`removeItem` no longer cause pages to be fetched twice.
   * **Fix**: Clearing a paginated search also clears its text, and typing back to the applied query cancels the pending search.

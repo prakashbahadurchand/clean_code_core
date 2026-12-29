@@ -3,7 +3,6 @@ import 'package:dio/dio.dart';
 import '../storage/secure_storage.dart';
 import '../storage/storage_keys.dart';
 import 'failure_mapper.dart';
-import 'failures.dart';
 
 /// Queued Dio interceptor that attaches a Bearer token from [SecureStorage]
 /// and optionally handles `401` token refresh & retry.
@@ -63,7 +62,7 @@ class AuthInterceptor extends QueuedInterceptor {
     try {
       token = await _freshToken(err);
     } catch (error) {
-      if (!_isTransient(error)) await _clearSession();
+      if (!isTransientError(error)) await _clearSession();
       return handler.next(err);
     }
 
@@ -112,14 +111,5 @@ class AuthInterceptor extends QueuedInterceptor {
   Future<void> _clearSession() async {
     await _secureStorage.delete(tokenKey);
     await onUnauthorized?.call();
-  }
-
-  static bool _isTransient(Object error) {
-    if (error is DioException) {
-      final status = error.response?.statusCode;
-      return status == null || status >= 500;
-    }
-    final failure = FailureMapper.fromError(error);
-    return failure is NetworkFailure || failure is TimeoutFailure;
   }
 }

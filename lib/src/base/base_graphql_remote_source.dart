@@ -1,5 +1,6 @@
 import 'package:gql_exec/gql_exec.dart' show GraphQLError, Response;
 
+import '../network/exceptions.dart' show AppTimeoutException;
 import '../network/remote_exception.dart';
 import 'base_data_source.dart';
 
@@ -39,24 +40,43 @@ abstract class BaseGraphQLRemoteSource extends BaseRemoteDataSource {
   /// Creates a [BaseGraphQLRemoteSource].
   const BaseGraphQLRemoteSource();
 
+  /// How long [execute] waits for a response; `null` to wait forever.
+  Duration? get timeout => const Duration(seconds: 30);
+
   /// Runs a one-shot query or mutation, completing with its first response.
   ///
   /// Throws [GraphQLRemoteException] if the server returned errors, whatever
   /// the HTTP status, [EmptyDataException] if there is no response or [select]
-  /// returns `null`, and any other client exception as is.
+  /// returns `null`, [AppTimeoutException] after [timeout] (or the source's
+  /// own [BaseGraphQLRemoteSource.timeout]), and any other client exception as
+  /// is.
   Future<T> execute<D extends Object, T extends Object>(
     Stream<GraphQLPayload<D>> payloads,
-    T? Function(D data) select,
-  ) async {
-    await for (final data in watch(payloads, select)) {
-      return data;
+    T? Function(D data) select, {
+    Duration? timeout,
+  }) {
+    final limit = timeout ?? this.timeout;
+    var data = watch(payloads, select);
+    if (limit != null) {
+      data = data.timeout(
+        limit,
+        onTimeout: (sink) => sink.addError(
+          const AppTimeoutException(
+            message: 'Request timed out. Please try again.',
+          ),
+        ),
+      );
     }
-    throw const EmptyDataException();
+    return data.firstWhere(
+      (_) => true,
+      orElse: () => throw const EmptyDataException(),
+    );
   }
 
   /// Watches a query or subscription.
   ///
-  /// Emits the errors described in [execute] without closing the stream.
+  /// Emits the errors described in [execute] without closing the stream, and
+  /// never times out.
   Stream<T> watch<D extends Object, T extends Object>(
     Stream<GraphQLPayload<D>> payloads,
     T? Function(D data) select,

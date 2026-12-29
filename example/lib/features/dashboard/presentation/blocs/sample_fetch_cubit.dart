@@ -12,7 +12,10 @@ class SampleFetchCubit extends BaseUiCubit<List<String>> {
     fetchFeatures();
   }
 
-  Future<void> fetchFeatures() async {
-    await executeResult(call: () => _repository.fetchFeatures());
-  }
+  Future<void> fetchFeatures() =>
+      executeResult(call: _repository.fetchFeatures);
+
+  /// Pull-to-refresh: the list stays visible meanwhile.
+  Future<void> refresh() =>
+      executeResult(call: _repository.fetchFeatures, keepDataOnLoading: true);
 }

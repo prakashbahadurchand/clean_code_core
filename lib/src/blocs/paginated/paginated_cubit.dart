@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
@@ -6,18 +5,19 @@ import '../../form/bloc_status.dart';
 import '../../network/failure_mapper.dart';
 import '../../network/failures.dart';
 import '../../network/result.dart';
+import '../base/cubit_mixins.dart';
 import 'paginated_state.dart';
 
 /// Base enterprise Paginated Cubit that integrates [PagingController] with BLoC state,
 /// automated debounce search, dynamic filtering, pull-to-refresh, optimistic item mutations,
 /// out-of-order race condition guards, Dio [CancelToken] aborts, and error retries.
-abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
+abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>>
+    with DebouncedActionMixin {
   final int pageSize;
   final int firstPageKey;
   final Duration debounceDuration;
 
   late final PagingController<int, T> pagingController;
-  Timer? _debounceTimer;
   CancelToken? _currentCancelToken;
   int _activeRequestId = 0;
 
@@ -55,11 +55,10 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
   /// Triggered whenever the user types in the search field. Automatically debounced.
   void onSearchChanged(String query) {
     // Cancel first: typing back to the applied query must drop the pending one.
-    _debounceTimer?.cancel();
+    cancelDebounced();
     final trimmed = query.trim();
     if (state.searchQuery == trimmed) return;
-    _debounceTimer = Timer(debounceDuration, () {
-      if (isClosed) return;
+    runDebounced(debounceDuration, () {
       emit(state.copyWith(searchQuery: trimmed, totalLoaded: 0));
       refresh();
     });
@@ -74,7 +73,7 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
 
   /// Clears search query and resets filter to default.
   void resetFilters({F? defaultFilter}) {
-    _debounceTimer?.cancel();
+    cancelDebounced();
     emit(
       state.copyWith(searchQuery: '', filter: defaultFilter, totalLoaded: 0),
     );
@@ -237,7 +236,6 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
 
   @override
   Future<void> close() {
-    _debounceTimer?.cancel();
     _currentCancelToken?.cancel('Cubit disposed');
     pagingController.dispose();
     return super.close();

@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'base_paging_cubit.dart';
+import 'base_paginated_cubit.dart';
 
-/// A reactive list view widget for [BasePagingCubit].
+/// A reactive list view widget for [BasePaginatedCubit].
 ///
 /// Automatically handles scroll pagination, loading spinners, empty states, and errors.
-class PagingListView<C extends BasePagingCubit<T>, T> extends StatefulWidget {
+class PagingListView<C extends BasePaginatedCubit<T>, T>
+    extends StatefulWidget {
   final C? cubit;
   final Widget Function(BuildContext context, T item, int index) itemBuilder;
   final EdgeInsetsGeometry padding;
@@ -27,7 +28,7 @@ class PagingListView<C extends BasePagingCubit<T>, T> extends StatefulWidget {
   State<PagingListView<C, T>> createState() => _PagingListViewState<C, T>();
 }
 
-class _PagingListViewState<C extends BasePagingCubit<T>, T>
+class _PagingListViewState<C extends BasePaginatedCubit<T>, T>
     extends State<PagingListView<C, T>> {
   late final ScrollController _scrollController;
 
@@ -38,7 +39,7 @@ class _PagingListViewState<C extends BasePagingCubit<T>, T>
     _scrollController.addListener(_onScroll);
     final cubit = widget.cubit ?? context.read<C>();
     if (cubit.state.items.isEmpty) {
-      unawaited(cubit.loadNextPage());
+      unawaited(cubit.loadMore());
     }
   }
 
@@ -55,14 +56,14 @@ class _PagingListViewState<C extends BasePagingCubit<T>, T>
   void _loadMore() {
     final cubit = widget.cubit ?? context.read<C>();
     if (cubit.state.status.isFailure) return;
-    unawaited(cubit.loadNextPage());
+    unawaited(cubit.loadMore());
   }
 
   Widget _buildFooter(C cubit, BasePagingState<T> state) {
     if (state.status.isFailure) {
       return Center(
         child: TextButton.icon(
-          onPressed: cubit.loadNextPage,
+          onPressed: cubit.loadMore,
           icon: const Icon(Icons.refresh),
           label: Text(state.status.failureMessage ?? 'Retry'),
         ),

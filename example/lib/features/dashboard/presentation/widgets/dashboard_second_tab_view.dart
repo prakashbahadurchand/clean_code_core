@@ -74,39 +74,30 @@ class _DashboardSecondTabViewState extends State<DashboardSecondTabView>
   }
 
   Widget _buildFetchDemo() {
-    return BlocBuilder<SampleFetchCubit, UiState<List<String>>>(
+    return UiStateBuilder<SampleFetchCubit, List<String>>(
       bloc: _fetchCubit,
-      builder: (context, state) {
-        return switch (state) {
-          UiInitial() ||
-          UiLoading() => const Center(child: CircularProgressIndicator()),
-          UiFailure(:final message) => Center(
-            child: Text(message, style: const TextStyle(color: Colors.red)),
-          ),
-          UiSuccess(:final data) => ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: data.length,
-            itemBuilder: (context, index) {
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.blue,
-                    child: Text(
-                      '${index + 1}',
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ),
-                  title: Text(
-                    data[index],
-                    style: const TextStyle(fontSize: 14),
-                  ),
+      onInitial: (_) => const Center(child: CircularProgressIndicator()),
+      onRetry: _fetchCubit.retry,
+      onSuccess: (context, data) => RefreshIndicator(
+        onRefresh: _fetchCubit.refresh,
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: data.length,
+          itemBuilder: (context, index) => Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: Colors.blue,
+                child: Text(
+                  '${index + 1}',
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
                 ),
-              );
-            },
+              ),
+              title: Text(data[index], style: const TextStyle(fontSize: 14)),
+            ),
           ),
-        };
-      },
+        ),
+      ),
     );
   }
 

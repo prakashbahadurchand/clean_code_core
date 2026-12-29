@@ -24,15 +24,40 @@ abstract class BaseRemoteRepository extends BaseRepository {
   /// Creates a [BaseRemoteRepository].
   const BaseRemoteRepository();
 
+  /// Failures for backend error codes, e.g. of a GraphQL error:
+  ///
+  /// ```dart
+  /// @override
+  /// Map<String, FailureBuilder> get failureCodes => const {
+  ///   'EMAIL_TAKEN': ValidationFailure.new,
+  /// };
+  /// ```
+  Map<String, FailureBuilder> get failureCodes => const {};
+
   /// Converts a caught [error] into a [Failure].
   ///
-  /// Override to handle backend-specific error codes.
+  /// Override it when [failureCodes] is not enough.
   Failure mapFailure(Object error, StackTrace stackTrace) =>
-      FailureMapper.fromError(error);
+      FailureMapper.fromError(error, codes: failureCodes);
+
+  /// Called with every caught [error] and the [failure] it became, e.g. to
+  /// report it to Crashlytics or Sentry.
+  void onError(Object error, StackTrace stackTrace, Failure failure) {}
+
+  Failure _handle(Object error, StackTrace stackTrace) {
+    final failure = mapFailure(error, stackTrace);
+    try {
+      onError(error, stackTrace, failure);
+    } catch (hookError, hookStackTrace) {
+      // Broken reporting must not break the call.
+      Zone.current.handleUncaughtError(hookError, hookStackTrace);
+    }
+    return failure;
+  }
 
   @override
   ResultFuture<T> safeCall<T>(Future<T> Function() call) =>
-      Result.fromAsync(call: call, onError: mapFailure);
+      Result.fromAsync(call: call, onError: _handle);
 
   /// Runs [call] and maps its model to an entity.
   ResultFuture<E> safeMappedCall<M, E>(
@@ -55,7 +80,7 @@ abstract class BaseRemoteRepository extends BaseRepository {
     Mapper<M, E> mapper,
   ) {
     Result<E> toError(Object error, StackTrace stackTrace) =>
-        Result.error(mapFailure(error, stackTrace));
+        Result.error(_handle(error, stackTrace));
 
     final transformer = StreamTransformer<M, Result<E>>.fromHandlers(
       handleData: (model, sink) {
