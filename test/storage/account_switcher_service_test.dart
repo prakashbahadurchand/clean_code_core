@@ -87,5 +87,51 @@ void main() {
         expect(lastChangedAccount, isNull);
       },
     );
+
+    test('stores tokens on save and keeps refreshed ones', () async {
+      SavedAccount account(String id) => SavedAccount(
+        id: id,
+        email: '$id@example.com',
+        accessToken: 't$id',
+        refreshToken: 'r$id',
+      );
+      const key = CleanCodeStorageKeys.accessToken;
+
+      await switcher.saveAccount(account('1'));
+      expect(await storage.read(key), 't1');
+      expect(lastChangedAccount?.id, '1');
+
+      await storage.write(key, 't1-refreshed');
+      await switcher.saveAccount(account('2'));
+      expect(await storage.read(key), 't2');
+
+      await switcher.switchAccount('1');
+      expect(await storage.read(key), 't1-refreshed');
+
+      // Removing an inactive account leaves the session alone.
+      await switcher.removeAccount('2');
+      expect(await storage.read(key), 't1-refreshed');
+      expect(lastChangedAccount?.id, '1');
+    });
+
+    test('removing the active account restores the next one', () async {
+      const one = SavedAccount(
+        id: '1',
+        email: 'a',
+        accessToken: 't1',
+        refreshToken: 'r1',
+      );
+      const two = SavedAccount(
+        id: '2',
+        email: 'b',
+        accessToken: 't2',
+        refreshToken: 'r2',
+      );
+      await switcher.saveAccount(one);
+      await switcher.saveAccount(two);
+      await switcher.removeAccount('2');
+      expect(await storage.read(CleanCodeStorageKeys.accessToken), 't1');
+      expect((await switcher.getAccounts()).single.accessToken, 't1');
+    });
   });
 }

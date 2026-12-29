@@ -8,12 +8,27 @@
 * **Error Handling**:
   * Added `FailureMapper`, now used by `Result.fromAsync`, with support for GraphQL and `LinkException` errors.
   * Added optional `ServerFailure.code`, which keeps a GraphQL error's `extensions['code']`.
-  * **Behavior change**: `SocketException`, `TlsException` and `HttpException` now map to `NetworkFailure` instead of `UnexpectedFailure`.
+  * **Behavior change**: `SocketException`, `TlsException`, `HttpException` and `DioException` now map to specific failures instead of `UnexpectedFailure`.
+  * **Fix**: Exceptions extending `AppException` now compare by value.
 * **GraphQLLoggerLink**:
   * **Behavior change**: Logs in debug builds only; previously also in profile builds.
   * Redacts passwords, tokens and other sensitive values from variables and data, and no longer prints request headers when a link fails.
   * Logs GraphQL error codes and paths. Added `sensitiveKeys` and `output` options.
-* **Docs**: Added a full GraphQL walkthrough to the README and fixed the `BaseUiCubit` example.
+* **DevTools**:
+  * **Fix**: `DevtoolsGraphqlLink` no longer swallows link errors; callers never saw them while the inspector was attached.
+  * Rebuilt the GraphQL inspector: split view on wide screens, type/error/in-flight filters, live subscriptions, cancelled operations, HTTP status, headers, error codes, highlighted documents, and copy as JSON.
+  * `DevtoolsGraphqlLink` redacts sensitive values and adds a summary of each operation to the Logger tab. `controller` is now optional.
+  * Added `DevtoolsLogger.hookFlutterLogger()` and `FlutterLogger.onLog` to mirror app logs into the Logger tab.
+  * **Fix**: Copied cURL commands are quoted correctly for the shell.
+* **State Management**:
+  * Added `BaseUiCubit.executeStream` for `Stream<Result<T>>`.
+  * Added `UiFailure.failure` and `UiState.failureOrNull`, exposing the domain `Failure` behind an error message.
+  * **Fix**: `BasePagingCubit` crashed on its first page, and could mix in a page superseded by `refresh()`.
+* **Authentication**:
+  * **Fix**: `AuthInterceptor` signs the user out only when the server rejects the session, not when a refresh or retry fails because of the network or a server error. Concurrent 401s now refresh the token once.
+  * **Fix**: `AccountSwitcherService.saveAccount` now stores the account's tokens as the current credentials, and refreshed tokens are kept when switching.
+  * **Behavior change**: `onAccountChanged` also runs when `saveAccount` activates a different account, and no longer runs when an inactive account is removed.
+* **Docs**: Added GraphQL and DevTools walkthroughs to the README, and removed APIs that are not part of this package.
 
 ## 1.0.17
 

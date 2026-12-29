@@ -39,7 +39,6 @@
 * 📝 **Declarative Reactive Forms**: Type-safe validation chains (`Field<T>`, `Validators`, `ReactiveTextField`, `ReactivePinCodeField`, `ReactiveDropdown`, `ReactiveCheckbox`, `ReactiveSwitch`, `ReactiveFormButton`).
 * 🛡️ **Type-Safe Sealed `Result<T>`**: Full failure/exception encapsulation for seamless asynchronous network and storage handling.
 * 🎛️ **Built-in DevTools Floating Dock**: Live inspection of HTTP traffic, GraphQL calls, `SharedPreferences`, logs, app storage, and custom overrides.
-* 💰 **Comprehensive AdMob & Offline Ad Fallbacks**: Google AdMob Banner, Adaptive Banner, Native templates, App Open, Interstitial, and Rewarded Ads with offline cross-promotions.
 * 🎭 **Universal Theme & Design Tokens**: Material 3 Theme Builder (`AppThemeBuilder`), `AppColors`, `AppSpacing`, `AppRadii`, and dynamic color generators.
 
 ---
@@ -80,7 +79,7 @@ lib/
       ├── di/          💉 GetIt & Injectable DI Helpers
       ├── extensions/  🪄 Context, String, Int, Num, DateTime, Collection extensions
       ├── fake_data/   🧪 Comprehensive Mock & Placeholder Generator (`Fake`)
-      ├── firebase/    🔥 Crashlytics, Analytics, Cloud Messaging, Distribution
+      ├── firebase/    🔥 Crashlytics, Analytics, Cloud Messaging
       ├── form/        📝 Reactive Form Engine, Fields Suite, Validators, Widgets
       ├── loggers/     🪵 Ansi Color Loggers (REST, GraphQL, Supabase, Flutter)
       ├── network/     🌐 Result<T>, Failure, FailureMapper, AuthInterceptor, DioClient, NetworkInfo, GraphQLLoggerLink
@@ -372,6 +371,10 @@ class UserCubit extends BaseUiCubit<User> {
 }
 ```
 
+For live data, `executeStream(call: _repository.watchUsers)` emits a state per
+event and cancels itself when the cubit closes. To react to the cause of an
+error, read it from the state: `UiFailure(failure: NetworkFailure())`.
+
 `execute` completes with the first response, so use `FetchPolicy.NetworkOnly`
 when a one-shot read must be fresh. Errors reach the cubit as a `Failure`:
 
@@ -417,9 +420,33 @@ MaterialApp.router(
 );
 ```
 
+Connect your clients and loggers once at startup:
+
+```dart
+// REST
+dio.interceptors.add(
+  DevtoolsNetworkInspectorInterceptor(
+    controller: DevtoolsNetworkInspectorController.instance,
+    enabled: appEnv.isDev,
+  ),
+);
+
+// GraphQL: place it just before the terminating link.
+final link = Link.from([
+  DevtoolsGraphqlLink(enabled: appEnv.isDev),
+  HttpLink('https://api.example.com/graphql'),
+]);
+
+// Show logDebug/logInfo/logWarn/logError in the Logger tab.
+DevtoolsLogger.instance.hookFlutterLogger();
+```
+
+`DevtoolsGraphqlLink` redacts passwords, tokens and cookies before storing them
+and adds a one-line summary of each operation to the Logger tab.
+
 #### Included Inspectors:
 * 🌐 **Network Inspector**: Real-time logging of HTTP headers, queries, payloads, and response times.
-* ♊ **GraphQL Inspector**: Query/Mutation debugger with execution timing and variables inspector.
+* ♊ **GraphQL Inspector**: Queries, mutations and live subscriptions with timing, HTTP status, headers, variables, errors and highlighted documents.
 * 💾 **Preferences Inspector**: Live viewer & editor for all `SharedPreferences` keys.
 * 📦 **Storage Inspector**: Visual directory browser for app sandboxes, cache, and documents.
 * 🪵 **Log Inspector**: Filterable ANSI terminal logs with search and tag filters.
@@ -459,31 +486,9 @@ AppRadii.borderLg; // BorderRadius.circular(16)
 
 ### 💰 6. AdMob Monetization & Cross-Promotion Engine
 
-Unified monetization engine with Google AdMob & offline cross-promotion fallbacks:
-
-```dart
-// 1. Initialize AdMob with Custom Offline Ads
-await AdMobService.initialize(
-  config: AdMobConfig(
-    bannerAndroidId: 'ca-app-pub-xxx',
-    interstitialAndroidId: 'ca-app-pub-xxx',
-    rewardedAndroidId: 'ca-app-pub-xxx',
-    isTesting: kDebugMode,
-  ),
-  autoShowAppOpen: true,
-);
-
-// 2. Drop-in Banners
-const AdMobBannerWidget();
-const AdMobAdaptiveBannerWidget();
-
-// 3. Drop-in Native Ads
-const AdMobNativeWidget(templateType: TemplateType.medium);
-
-// 4. Interstitials & Rewarded Video
-AdMobService.showInterstitial(onCompleted: () => navigateNext());
-AdMobService.showRewarded(onUserEarnedReward: (reward) => giveReward());
-```
+Ads live in a separate package, [`flutter_prakash_ads`](https://pub.dev/packages/flutter_prakash_ads),
+so apps without ads don't ship the AdMob SDK. The [`example/`](example/) app
+shows it working together with `clean_code_core`.
 
 ---
 
@@ -498,9 +503,8 @@ FirebaseAnalyticsManager.logEvent(name: 'purchase_success', parameters: {'amount
 // Firebase Crashlytics
 FirebaseCrashlyticsManager.recordError(exception, stackTrace, reason: 'Network failure');
 
-// Cloud Messaging & App Distribution
+// Cloud Messaging
 FirebaseCloudMessagingManager.initialize();
-FirebaseAppDistributionManager.checkForUpdate();
 ```
 
 ---

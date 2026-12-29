@@ -24,7 +24,10 @@ import '../../form/bloc_status.dart';
 abstract class BasePagingCubit<T> extends Cubit<BasePagingState<T>> {
   final int pageSize;
 
-  BasePagingCubit({this.pageSize = 20}) : super(const BasePagingState());
+  BasePagingCubit({this.pageSize = 20}) : super(BasePagingState<T>());
+
+  /// Identifies the latest load, so a superseded one is discarded.
+  int _loadId = 0;
 
   /// Subclasses implement the actual data-fetching logic.
   Future<Result<List<T>>> fetchPage(int page, int pageSize);
@@ -34,11 +37,12 @@ abstract class BasePagingCubit<T> extends Cubit<BasePagingState<T>> {
     if (isClosed) return;
     if (state.isLastPage || state.status.isLoading) return;
 
+    final loadId = ++_loadId;
     final nextPage = state.currentPage + 1;
     emit(state.copyWith(status: const BlocStatus.loading()));
 
     final result = await fetchPage(nextPage, pageSize);
-    if (isClosed) return;
+    if (isClosed || loadId != _loadId) return;
     result.when(
       success: (items) {
         final allItems = [...state.items, ...items];
@@ -60,7 +64,7 @@ abstract class BasePagingCubit<T> extends Cubit<BasePagingState<T>> {
   /// Refreshes from page 1, clearing all existing data.
   Future<void> refresh() async {
     if (isClosed) return;
-    emit(const BasePagingState());
+    emit(BasePagingState<T>());
     await loadNextPage();
   }
 

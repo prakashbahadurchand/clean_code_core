@@ -33,6 +33,16 @@ class FlutterLogger {
   /// Maximum length for pretty-printed JSON strings before truncation.
   static int maxBodyLength = 10000;
 
+  /// Called for every printed entry, e.g. to mirror it elsewhere.
+  static void Function(
+    LogLevel level,
+    dynamic message,
+    String tag,
+    Object? error,
+    StackTrace? stackTrace,
+  )?
+  onLog;
+
   /// Print a debug log message.
   static void debug(
     dynamic message, {
@@ -152,6 +162,7 @@ class FlutterLogger {
     StackTrace? stackTrace,
   }) {
     if (!isEnabled || !kDebugMode) return;
+    onLog?.call(level, message, tag, error, stackTrace);
 
     final headerText = '${level.emoji} [${level.name}] [$tag]';
     final coloredHeader = _colorize(headerText, level.colorCode);

@@ -9,6 +9,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../loggers/flutter_logger.dart';
+
 /// Simple in-memory devtools logger.
 /// Use anywhere in app:
 ///   DevtoolsLogger.instance.i('Hello');
@@ -127,6 +129,23 @@ class DevtoolsLogger {
       // Also keep console output
       _originalDebugPrint(message, wrapWidth: wrapWidth);
     };
+  }
+
+  /// Mirrors `logDebug`, `logInfo`, `logWarn`, `logError` and [FlutterLogger]
+  /// into the Logger tab.
+  void hookFlutterLogger() {
+    FlutterLogger.onLog = (level, message, tag, error, stackTrace) => log(
+      switch (level) {
+        LogLevel.debug => DevtoolsLogLevel.debug,
+        LogLevel.info => DevtoolsLogLevel.info,
+        LogLevel.warning => DevtoolsLogLevel.warn,
+        LogLevel.error || LogLevel.severe => DevtoolsLogLevel.error,
+      },
+      '$message',
+      tag: tag,
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 
   static bool _debugPrintHooked = false;

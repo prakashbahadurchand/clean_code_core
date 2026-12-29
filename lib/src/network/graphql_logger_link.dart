@@ -6,6 +6,8 @@ import 'package:gql/language.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 
+import 'graphql_log_utils.dart';
+
 /// Pretty-prints every GraphQL operation flowing through the [Link] chain:
 /// the document, request variables, and response data/errors, tagged with
 /// the round-trip duration. Logs in debug builds only.
@@ -33,12 +35,6 @@ class GraphQLLoggerLink extends Link {
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~';
   static const String _dividerDotted =
       '......................................................................';
-
-  static final RegExp _sensitivePattern = RegExp(
-    r'password|passcode|secret|token|authorization|credential|api_?key'
-    r'|^(otp|pin|cvv)$',
-    caseSensitive: false,
-  );
 
   static void _developerLog(String message) => dev.log(message, name: '#');
 
@@ -69,14 +65,14 @@ class GraphQLLoggerLink extends Link {
           } else {
             _log('❌ Error: $name ${elapsed()} ❌', colorSeed, {
               'Data': data,
-              'Errors': _describeErrors(errors),
+              'Errors': _prettyJson(graphQLErrorsToJson(errors)),
             });
           }
           return response;
         })
         .handleError((Object error, StackTrace stackTrace) {
           _log('💥 Exception: $name ${elapsed()} 💥', colorSeed, {
-            'Error': _describeException(error),
+            'Error': describeLinkError(error),
           });
           Error.throwWithStackTrace(error, stackTrace);
         });
@@ -92,46 +88,8 @@ class GraphQLLoggerLink extends Link {
     output(buffer.toString());
   }
 
-  Object? _redact(Object? value) => switch (value) {
-    Map<Object?, Object?>() => {
-      for (final MapEntry(:key, :value) in value.entries)
-        '$key': value != null && _isSensitive('$key') ? '***' : _redact(value),
-    },
-    Iterable<Object?>() => value.map(_redact).toList(),
-    _ => value,
-  };
-
-  bool _isSensitive(String key) =>
-      _sensitivePattern.hasMatch(key) ||
-      sensitiveKeys.any((k) => k.toLowerCase() == key.toLowerCase());
-
-  static String _describeErrors(List<GraphQLError> errors) => _prettyJson([
-    for (final GraphQLError error in errors)
-      {
-        'message': error.message,
-        'code': ?error.extensions?['code'],
-        'path': ?error.path,
-      },
-  ]);
-
-  /// Avoids `LinkException.toString()`, which can print the full request
-  /// including its auth headers.
-  static String _describeException(Object error) {
-    if (error is! LinkException) return error.toString();
-
-    final StringBuffer buffer = StringBuffer(error.runtimeType);
-    if (error is ServerException) {
-      if (error.statusCode != null) {
-        buffer.write(' (status ${error.statusCode})');
-      }
-      final List<GraphQLError> errors =
-          error.parsedResponse?.errors ?? const [];
-      if (errors.isNotEmpty) buffer.write('\n${_describeErrors(errors)}');
-    }
-    final Object? cause = error.originalException;
-    if (cause != null) buffer.write('\nCause: ${_describeException(cause)}');
-    return buffer.toString();
-  }
+  Object? _redact(Object? value) =>
+      redactSensitive(value, extraKeys: sensitiveKeys);
 
   static String _colorHeader(String text, int seed) {
     final int colorCode = 91 + (seed.abs() % 6);

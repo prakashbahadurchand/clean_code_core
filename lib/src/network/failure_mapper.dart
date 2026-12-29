@@ -1,5 +1,6 @@
 import 'dart:async' as async;
 
+import 'package:dio/dio.dart' show DioException, DioExceptionType;
 import 'package:gql_link/gql_link.dart' as gql;
 
 import 'exceptions.dart' hide TimeoutException;
@@ -31,10 +32,55 @@ abstract final class FailureMapper {
     EmptyDataException() => ServerFailure(error.message),
     async.TimeoutException(:final message?) => TimeoutFailure(message),
     async.TimeoutException() => const TimeoutFailure(),
+    DioException() => _fromDio(error),
     gql.LinkException() => _fromLink(error),
     _ when isSocketError(error) => const NetworkFailure(),
     _ => UnexpectedFailure(error.toString()),
   };
+
+  /// Uses the `message` and `code` of a JSON error body when it has them.
+  static Failure _fromDio(DioException error) {
+    final response = error.response;
+    if (response != null) {
+      final status = response.statusCode;
+      final body = response.data;
+      final (message, code) = switch (body) {
+        {'message': final String message, 'code': final Object code} => (
+          message,
+          '$code',
+        ),
+        {'message': final String message} => (message, null),
+        _ => (null, null),
+      };
+      if (_isAuthStatus(status)) {
+        return message == null ? const AuthFailure() : AuthFailure(message);
+      }
+      return ServerFailure(
+        message ??
+            (status == null
+                ? 'Invalid server response'
+                : 'Server error ($status)'),
+        code: code,
+      );
+    }
+
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout ||
+          DioExceptionType.sendTimeout ||
+          DioExceptionType.receiveTimeout:
+        return const TimeoutFailure();
+      case DioExceptionType.connectionError || DioExceptionType.badCertificate:
+        return const NetworkFailure();
+      case DioExceptionType.cancel:
+        return const CancelledFailure();
+      default:
+        final cause = error.error;
+        final failure = cause == null ? null : fromError(cause);
+        return failure == null || failure is UnexpectedFailure
+            ? const UnexpectedFailure()
+            : failure;
+    }
+  }
 
   static bool _isAuthStatus(int? status) => status == 401 || status == 403;
 

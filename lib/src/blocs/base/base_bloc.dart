@@ -80,7 +80,7 @@ abstract class BaseBloc<E, S> extends Bloc<E, S>
         safeEmit(builder(UiState.success(data)), emit);
       },
       error: (failure) {
-        safeEmit(builder(UiState.failure(failure.errorMessage)), emit);
+        safeEmit(builder(UiState.failure(failure.errorMessage, failure)), emit);
       },
     );
   }
