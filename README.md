@@ -17,6 +17,7 @@
   - [⚡ 1. BLoC State Management Engine](#-1-bloc-state-management-engine)
   - [📝 2. Reactive Forms Framework (`BaseFormCubit` & `Field<T>`)](#-2-reactive-forms-framework-baseformcubit--fieldt)
   - [🌐 3. Networking & Error Handling (`Result<T>`)](#-3-networking--error-handling-resultt)
+    - [♊ GraphQL (Ferry or any `gql` client)](#-graphql-ferry-or-any-gql-client)
   - [🛠️ 4. DevTools Suite & Runtime Inspectors](#️-4-devtools-suite--runtime-inspectors)
   - [🎨 5. Design System, Tokens & Theme Builder](#-5-design-system-tokens--theme-builder)
   - [💰 6. AdMob Monetization & Cross-Promotion Engine](#-6-admob-monetization--cross-promotion-engine)
@@ -33,12 +34,11 @@
 ## 🌟 Key Architectural Highlights
 
 * 🎯 **Clean Architecture & SOLID Enforced**: Strictly concrete Data Sources and Repositories with zero unnecessary abstractions or domain pollution.
-* ⚡ **Complete BLoC State Management**: `BaseCubit`, `BaseBloc`, `BaseUiCubit`, `BasePagingCubit`, and `EnterpriseBlocObserver`.
+* ⚡ **Complete BLoC State Management**: `BaseCubit`, `BaseBloc`, `BaseUiCubit`, `BasePagingCubit`, `BasePaginatedCubit`, `ModelFormCubit`, and `EnterpriseBlocObserver`.
 * 🪄 **One-Shot UI Side-Effects Stream**: Dispatches Toasts, Navigations, and Dialogs cleanly without polluting state trees via `CleanCodeEffectListener`.
 * 📝 **Declarative Reactive Forms**: Type-safe validation chains (`Field<T>`, `Validators`, `ReactiveTextField`, `ReactivePinCodeField`, `ReactiveDropdown`, `ReactiveCheckbox`, `ReactiveSwitch`, `ReactiveFormButton`).
 * 🛡️ **Type-Safe Sealed `Result<T>`**: Full failure/exception encapsulation for seamless asynchronous network and storage handling.
 * 🎛️ **Built-in DevTools Floating Dock**: Live inspection of HTTP traffic, GraphQL calls, `SharedPreferences`, logs, app storage, and custom overrides.
-* 💰 **Comprehensive AdMob & Offline Ad Fallbacks**: Google AdMob Banner, Adaptive Banner, Native templates, App Open, Interstitial, and Rewarded Ads with offline cross-promotions.
 * 🎭 **Universal Theme & Design Tokens**: Material 3 Theme Builder (`AppThemeBuilder`), `AppColors`, `AppSpacing`, `AppRadii`, and dynamic color generators.
 
 ---
@@ -51,7 +51,7 @@ Add `clean_code_core` to your `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  clean_code_core: ^1.0.16
+  clean_code_core: ^1.1.0
 ```
 
 Run pub get:
@@ -73,16 +73,16 @@ import 'package:clean_code_core/clean_code_core.dart';
 ```
 lib/
  └── src/
-      ├── base/        🏛️ Base Repository, Base DataSource, Model, Storage
+      ├── base/        🏛️ Base (Remote)Repository, DataSource, GraphQL Source, Mapper, UseCase, Model
       ├── blocs/       ⚡ Base BLoC/Cubit, Paging, Theme, Locale, AppEvent
       ├── devtools/    🛠️ DevTools Dialog, Floating Dock, Network/Storage Inspectors
       ├── di/          💉 GetIt & Injectable DI Helpers
       ├── extensions/  🪄 Context, String, Int, Num, DateTime, Collection extensions
       ├── fake_data/   🧪 Comprehensive Mock & Placeholder Generator (`Fake`)
-      ├── firebase/    🔥 Crashlytics, Analytics, Cloud Messaging, Distribution
+      ├── firebase/    🔥 Crashlytics, Analytics, Cloud Messaging
       ├── form/        📝 Reactive Form Engine, Fields Suite, Validators, Widgets
       ├── loggers/     🪵 Ansi Color Loggers (REST, GraphQL, Supabase, Flutter)
-      ├── network/     🌐 Result<T>, Failure, AuthInterceptor, DioClient, NetworkInfo, GraphQLLoggerLink
+      ├── network/     🌐 Result<T>, Failure, FailureMapper, AuthInterceptor, DioClient, NetworkInfo, GraphQLLoggerLink
       ├── routing/     🗺️ CleanCodeRouteGuard & CleanCodeRouteObserver
       ├── services/    🛎️ PermissionService, ImagePickerService, FilePickerService, LocalNotificationService
       ├── storage/     🔐 SecureStorage, CleanCodeStorageKeys, AccountSwitcherService
@@ -107,7 +107,7 @@ Encapsulates async operations (`initial`, `loading`, `success`, `failure`) into 
 // 1. Define Cubit
 @injectable
 class UserProfileCubit extends BaseUiCubit<UserProfile> {
-  UserProfileCubit(this._repo) : super(const UiState.initial());
+  UserProfileCubit(this._repo);
   final UserRepository _repo;
 
   Future<void> fetchProfile(String id) {
@@ -118,15 +118,28 @@ class UserProfileCubit extends BaseUiCubit<UserProfile> {
   }
 }
 
-// 2. Consume in UI with Pattern Matching
-BlocBuilder<UserProfileCubit, UiState<UserProfile>>(
-  builder: (context, state) => switch (state) {
-    UiInitial() || UiLoading() => const Center(child: CircularProgressIndicator()),
-    UiFailure(:final message) => ErrorRetryWidget(message: message),
-    UiSuccess(:final data) => ProfileCard(user: data),
-  },
+// 2. Consume in UI
+UiStateBuilder<UserProfileCubit, UserProfile>(
+  onRetry: context.read<UserProfileCubit>().retry,
+  onSuccess: (context, profile) => ProfileCard(user: profile),
 );
+
+// 3. Leaf widgets rebuild only when their own value changes
+UiDataSelector<UserProfileCubit, UserProfile, (String, String?)>(
+  selector: (profile) => (profile.name, profile.avatarUrl),
+  fallback: const ProfileHeaderSkeleton(),
+  builder: (context, value) => ProfileHeader(name: value.$1, url: value.$2),
+);
+final isLoading = context.isUiLoading<UserProfileCubit>();
 ```
+
+* When calls overlap, only the latest response is used.
+* `retry()` repeats the last call.
+* `keepDataOnLoading: true` keeps the data on screen for pull-to-refresh.
+* Override `onFailure` to react to every failure in one place.
+
+Building your own cubit? `SafeEmitMixin`, `EffectEmitterMixin`,
+`RequestGuardMixin` and `DebouncedActionMixin` work on any `Cubit`.
 
 #### 🚀 Single-Shot UI Effects (`CleanCodeEffectListener`)
 Dispatches one-time events (toasts, navigation routes, alerts) without polluting the state stream:
@@ -159,6 +172,21 @@ class UserPagingCubit extends BasePagingCubit<User> {
 }
 ```
 
+For cursor-based APIs extend `BasePaginatedCubit`. `PagingListView` shows both,
+and with `keyOf` an item is never listed twice:
+
+```dart
+class PostsCubit extends BasePaginatedCubit<Post> {
+  PostsCubit(this._repo) : super(keyOf: (post) => post.id);
+  final PostRepository _repo;
+
+  // Returns a PaginatedResult: the items and a PagingInfo with the end cursor.
+  @override
+  Future<Result<PaginatedResult<Post>>> fetch(PageRequest request) =>
+      _repo.getPosts(first: request.size, after: request.after);
+}
+```
+
 ---
 
 ### 📝 2. Reactive Forms Framework (`BaseFormCubit` & `Field<T>`)
@@ -167,37 +195,51 @@ Declarative, type-safe reactive forms with auto-inferred labels, hints, validati
 
 ```dart
 // 1. Define State
-class LoginFormState extends FormCubitState {
+class LoginFormState extends FormCubitState<UserProfile> {
+  const LoginFormState({
+    required this.email,
+    required this.password,
+    super.status,
+    super.isValid,
+    super.failure,
+    super.result,
+  });
+
+  LoginFormState.initial()
+    : this(email: Fields.email(), password: Fields.password(minLength: 6));
+
   final Field<String> email;
   final Field<String> password;
 
-  LoginFormState({
-    Field<String>? email,
-    Field<String>? password,
-    super.status = FormStatus.initial,
-  })  : email = email ?? Fields.email(),
-        password = password ?? Fields.password(minLength: 6);
-
   @override
-  List<Field<dynamic>> get fields => [email, password];
-
   LoginFormState copyWith({
     Field<String>? email,
     Field<String>? password,
     FormStatus? status,
+    bool? isValid,
+    Failure? failure,
+    UserProfile? result,
   }) {
+    final newEmail = email ?? this.email;
+    final newPassword = password ?? this.password;
     return LoginFormState(
-      email: email ?? this.email,
-      password: password ?? this.password,
+      email: newEmail,
+      password: newPassword,
       status: status ?? this.status,
+      isValid: newEmail.isValid && newPassword.isValid,
+      failure: failure,
+      result: result ?? this.result,
     );
   }
+
+  @override
+  List<Object?> get props => [...super.props, email, password];
 }
 
 // 2. Define Cubit
 @injectable
 class LoginCubit extends BaseFormCubit<LoginFormState, UserProfile> {
-  LoginCubit(this._authRepo) : super(LoginFormState());
+  LoginCubit(this._authRepo) : super(LoginFormState.initial());
   final AuthRepository _authRepo;
 
   void emailChanged(String val) => emit(state.copyWith(email: state.email(val)));
@@ -210,6 +252,43 @@ class LoginCubit extends BaseFormCubit<LoginFormState, UserProfile> {
     );
   }
 }
+```
+
+#### One model instead of fields (`ModelFormCubit`)
+
+When a form edits an existing model, such as a Freezed class, keep the model as
+the state. Dirty and touched tracking, double-submit protection and `reset()`
+are built in, and server errors in `ValidationFailure.errors` land on their
+fields:
+
+```dart
+class ProfileCubit extends ModelFormCubit<Profile, Unit> {
+  ProfileCubit(this._repo, super.initialData);
+  final ProfileRepository _repo;
+
+  void nameChanged(String name) =>
+      updateField('name', state.data.copyWith(name: name));
+
+  @override
+  Map<String, String> validate(Profile data) => {
+    if (data.name.isEmpty) 'name': 'Enter your name',
+  };
+
+  @override
+  Future<Result<Unit>> performSubmit(Profile data) => _repo.save(data);
+}
+
+// Typing here does not rebuild the other inputs.
+FormFieldSelector<ProfileCubit, Profile, String>(
+  fieldKey: 'name',
+  value: (profile) => profile.name,
+  builder: (context, field) => TextFormField(
+    initialValue: field.value,
+    enabled: !field.isSubmitting,
+    onChanged: context.read<ProfileCubit>().nameChanged,
+    decoration: InputDecoration(errorText: field.error),
+  ),
+);
 ```
 
 Available Reactive Form Components:
@@ -257,6 +336,176 @@ result.when(
 );
 ```
 
+#### ♊ GraphQL (Ferry or any `gql` client)
+
+The package depends only on `gql`, `gql_exec` and `gql_link`, so your app picks
+the client. The example below uses Ferry; add `ferry` and
+`gql_http_link` to the app.
+
+**1. Once per app: create the client and adapt its responses**
+
+```dart
+import 'package:clean_code_core/clean_code_core.dart';
+import 'package:ferry/ferry.dart' hide ServerException;
+import 'package:gql_http_link/gql_http_link.dart' show HttpLink;
+
+final client = Client(
+  link: Link.from([
+    const GraphQLLoggerLink(), // Debug builds only; redacts tokens & passwords.
+    // Adds the token. Expired tokens are refreshed once, then requests resent.
+    GraphQLAuthLink(
+      getToken: () => storage.read(CleanCodeStorageKeys.accessToken),
+      refreshToken: authApi.refresh, // Stores and returns the new token.
+      onSessionExpired: authCubit.logout,
+    ),
+    HttpLink('https://api.example.com/graphql'),
+  ]),
+);
+
+extension FerryPayloads<D, V> on Stream<OperationResponse<D, V>> {
+  /// Skips optimistic responses, which are not the server's answer.
+  /// Do not filter on `loading`: it is also true for error-only responses.
+  Stream<GraphQLPayload<D>> get payloads =>
+      where((r) => r.dataSource != DataSource.Optimistic).map(
+        (r) => (
+          data: r.data,
+          errors: r.graphqlErrors,
+          exception: r.linkException,
+        ),
+      );
+}
+```
+
+Using a raw `Link` instead? `link.request(request).payloads` is built in.
+
+**2. Domain: entity, contract and use case**
+
+```dart
+@freezed
+abstract class User with _$User {
+  const factory User({required String id, required String name}) = _User;
+}
+
+abstract interface class UserRepository {
+  ResultFuture<User> getUser(String id);
+  ResultStream<List<User>> watchUsers();
+}
+
+@injectable
+class GetUserUseCase extends UseCase<User, String> {
+  const GetUserUseCase(this._repository);
+  final UserRepository _repository;
+
+  @override
+  ResultFuture<User> call(String params) => _repository.getUser(params);
+}
+```
+
+**3. Data: source, mapper and repository**
+
+`GGetUserReq`, `GUsersReq` and `GUserFields` (a fragment) are generated by
+`ferry_generator`.
+
+```dart
+@lazySingleton
+class UserRemoteSource extends BaseGraphQLRemoteSource {
+  const UserRemoteSource(this._client);
+  final Client _client;
+
+  Future<GUserFields> getUser(String id) => execute(
+    _client.request(GGetUserReq((b) => b..vars.id = id)).payloads,
+    (data) => data.user,
+  );
+
+  Stream<Iterable<GUserFields>> watchUsers() =>
+      watch(_client.request(GUsersReq()).payloads, (data) => data.users);
+}
+
+class UserMapper extends Mapper<GUserFields, User> {
+  const UserMapper();
+
+  @override
+  User toEntity(GUserFields model) => User(id: model.id, name: model.name);
+}
+
+@LazySingleton(as: UserRepository)
+class UserRepositoryImpl extends BaseRemoteRepository
+    implements UserRepository {
+  const UserRepositoryImpl(this._source);
+  final UserRemoteSource _source;
+
+  @override
+  ResultFuture<User> getUser(String id) =>
+      safeMappedCall(() => _source.getUser(id), const UserMapper());
+
+  @override
+  ResultStream<List<User>> watchUsers() =>
+      safeMappedStream(_source.watchUsers, const UserMapper().list);
+}
+```
+
+**4. Presentation: cubit and widget**
+
+```dart
+@injectable
+class UserCubit extends BaseUiCubit<User> {
+  UserCubit(this._getUser);
+  final GetUserUseCase _getUser;
+
+  Future<void> load(String id) => executeResult(call: () => _getUser(id));
+}
+
+UiStateBuilder<UserCubit, User>(
+  onRetry: context.read<UserCubit>().retry,
+  onSuccess: (context, user) => Text(user.name),
+);
+```
+
+For live data, `executeStream(call: _repository.watchUsers)` emits a state per
+event and cancels itself when the cubit closes. To react to the cause of an
+error, read it from the state: `UiFailure(failure: NetworkFailure())`.
+
+`execute` completes with the first response, so use `FetchPolicy.NetworkOnly`
+when a one-shot read must be fresh. It gives up after 30 seconds: override
+`timeout` in the source, or pass it per call. Errors reach the cubit as a `Failure`:
+
+| Error | `Failure` |
+| --- | --- |
+| No connection, or the request never got a response | `NetworkFailure` |
+| Timeout | `TimeoutFailure` |
+| HTTP 401/403, `UNAUTHENTICATED`, `UNAUTHORIZED`, `TOKEN_EXPIRED`, `FORBIDDEN` | `AuthFailure` |
+| `BAD_USER_INPUT`, `VALIDATION_ERROR` | `ValidationFailure` (with field `errors`) |
+| Any other GraphQL error | `ServerFailure` (with `code`) |
+| Other HTTP status, or empty data | `ServerFailure` |
+| Malformed request or response | `ParsingFailure` |
+
+Map your backend's own codes, and report errors, once in a shared base class:
+
+```dart
+abstract class AppRepository extends BaseRemoteRepository {
+  const AppRepository();
+
+  @override
+  Map<String, FailureBuilder> get failureCodes => const {
+    'EMAIL_TAKEN': ValidationFailure.new,
+  };
+
+  @override
+  void onError(Object error, StackTrace stackTrace, Failure failure) =>
+      FirebaseCrashlytics.instance.recordError(error, stackTrace);
+}
+```
+
+**5. Test without a server**
+
+```dart
+import 'package:clean_code_core/testing.dart';
+
+final link = FakeLink.data({'user': {'id': '1', 'name': 'Ada'}});
+// Also: FakeLink.graphQLError('Nope', code: 'FORBIDDEN'), FakeLink.failure(e)
+expect(link.requests.single.variables, {'id': '1'});
+```
+
 ---
 
 ### 🛠️ 4. DevTools Suite & Runtime Inspectors
@@ -277,9 +526,33 @@ MaterialApp.router(
 );
 ```
 
+Connect your clients and loggers once at startup:
+
+```dart
+// REST
+dio.interceptors.add(
+  DevtoolsNetworkInspectorInterceptor(
+    controller: DevtoolsNetworkInspectorController.instance,
+    enabled: appEnv.isDev,
+  ),
+);
+
+// GraphQL: place it just before the terminating link.
+final link = Link.from([
+  DevtoolsGraphqlLink(enabled: appEnv.isDev),
+  HttpLink('https://api.example.com/graphql'),
+]);
+
+// Show logDebug/logInfo/logWarn/logError in the Logger tab.
+DevtoolsLogger.instance.hookFlutterLogger();
+```
+
+`DevtoolsGraphqlLink` redacts passwords, tokens and cookies before storing them
+and adds a one-line summary of each operation to the Logger tab.
+
 #### Included Inspectors:
 * 🌐 **Network Inspector**: Real-time logging of HTTP headers, queries, payloads, and response times.
-* ♊ **GraphQL Inspector**: Query/Mutation debugger with execution timing and variables inspector.
+* ♊ **GraphQL Inspector**: Queries, mutations and live subscriptions with timing, HTTP status, headers, variables, errors and highlighted documents.
 * 💾 **Preferences Inspector**: Live viewer & editor for all `SharedPreferences` keys.
 * 📦 **Storage Inspector**: Visual directory browser for app sandboxes, cache, and documents.
 * 🪵 **Log Inspector**: Filterable ANSI terminal logs with search and tag filters.
@@ -319,31 +592,9 @@ AppRadii.borderLg; // BorderRadius.circular(16)
 
 ### 💰 6. AdMob Monetization & Cross-Promotion Engine
 
-Unified monetization engine with Google AdMob & offline cross-promotion fallbacks:
-
-```dart
-// 1. Initialize AdMob with Custom Offline Ads
-await AdMobService.initialize(
-  config: AdMobConfig(
-    bannerAndroidId: 'ca-app-pub-xxx',
-    interstitialAndroidId: 'ca-app-pub-xxx',
-    rewardedAndroidId: 'ca-app-pub-xxx',
-    isTesting: kDebugMode,
-  ),
-  autoShowAppOpen: true,
-);
-
-// 2. Drop-in Banners
-const AdMobBannerWidget();
-const AdMobAdaptiveBannerWidget();
-
-// 3. Drop-in Native Ads
-const AdMobNativeWidget(templateType: TemplateType.medium);
-
-// 4. Interstitials & Rewarded Video
-AdMobService.showInterstitial(onCompleted: () => navigateNext());
-AdMobService.showRewarded(onUserEarnedReward: (reward) => giveReward());
-```
+Ads live in a separate package, [`flutter_prakash_ads`](https://pub.dev/packages/flutter_prakash_ads),
+so apps without ads don't ship the AdMob SDK. The [`example/`](example/) app
+shows it working together with `clean_code_core`.
 
 ---
 
@@ -358,9 +609,8 @@ FirebaseAnalyticsManager.logEvent(name: 'purchase_success', parameters: {'amount
 // Firebase Crashlytics
 FirebaseCrashlyticsManager.recordError(exception, stackTrace, reason: 'Network failure');
 
-// Cloud Messaging & App Distribution
+// Cloud Messaging
 FirebaseCloudMessagingManager.initialize();
-FirebaseAppDistributionManager.checkForUpdate();
 ```
 
 ---
@@ -382,6 +632,9 @@ Toast.info('New message received.');
 Block UI during critical background operations:
 
 ```dart
+// Once at startup, so it can find the navigator:
+LoadingOverlay.navigatorKey = appRouter.navigatorKey;
+
 LoadingOverlay.show(autoHideInSeconds: 10);
 await performHeavySync();
 LoadingOverlay.hide();

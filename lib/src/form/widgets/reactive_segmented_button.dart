@@ -41,9 +41,10 @@ class ReactiveSegmentedButton<T> extends StatelessWidget {
           segments: segments,
           selected: {field.value},
           onSelectionChanged: (newSelection) {
-            if (newSelection.isNotEmpty) {
-              onSelectionChanged(newSelection.first);
-            }
+            // With multi-selection on, the current value is still in the set.
+            final added = newSelection.where((value) => value != field.value);
+            final selected = added.firstOrNull ?? newSelection.firstOrNull;
+            if (selected != null) onSelectionChanged(selected);
           },
           multiSelectionEnabled: multiSelectionEnabled,
         ),

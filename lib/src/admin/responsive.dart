@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+// `screenWidth` and `screenHeight` come from here, so they stay unambiguous
+// when the whole package is imported.
+export '../extensions/context_extensions.dart' show ContextExtensions;
 export 'responsive_grid.dart';
 
 /// Screen Size Breakpoints for Enterprise Applications
@@ -72,8 +75,6 @@ class Responsive {
 extension ResponsiveContextX on BuildContext {
   // Screen dimensions
   Size get screenSize => MediaQuery.sizeOf(this);
-  double get screenWidth => screenSize.width;
-  double get screenHeight => screenSize.height;
   Orientation get orientation => MediaQuery.orientationOf(this);
 
   // Boolean state checks

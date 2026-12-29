@@ -34,11 +34,17 @@ class ReactiveDatePicker extends StatelessWidget {
       children: [
         InkWell(
           onTap: () async {
+            final first = firstDate ?? DateTime(1900);
+            final last = lastDate ?? DateTime(2100);
+            // The picker asserts that the initial date is within range.
+            var initial = field.value ?? DateTime.now();
+            if (initial.isBefore(first)) initial = first;
+            if (initial.isAfter(last)) initial = last;
             final date = await showDatePicker(
               context: context,
-              initialDate: field.value ?? DateTime.now(),
-              firstDate: firstDate ?? DateTime(2000),
-              lastDate: lastDate ?? DateTime(2100),
+              initialDate: initial,
+              firstDate: first,
+              lastDate: last,
             );
             if (date != null) onChanged(date);
           },

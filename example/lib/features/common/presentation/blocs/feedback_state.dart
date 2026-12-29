@@ -30,7 +30,7 @@ abstract class FeedbackState
   );
 
   @override
-  List<Field<dynamic>> get formFields => [feedback];
+  List<Field<dynamic>> get formFields => [email, feedback];
 
   @override
   FeedbackState copyWithStatus(BlocStatus status) => copyWith(status: status);

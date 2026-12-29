@@ -5,23 +5,11 @@ import 'package:clean_code_core_example/features/auth/domain/repositories/auth_r
 
 /// Example authentication route guard demonstrating [CleanCodeRouteGuard].
 class ExampleAuthGuard extends CleanCodeRouteGuard {
-  final bool isAuthenticated;
-
-  const ExampleAuthGuard({this.isAuthenticated = true});
+  const ExampleAuthGuard();
 
   @override
-  Future<bool> canNavigate(NavigationResolver resolver) async {
-    // In production apps, inspect auth state or session token from repository/storage
-    if (!isAuthenticated) return false;
-
-    // Check DI if configured
-    try {
-      final authRepo = getIt<AuthRepository>();
-      return authRepo.isAuthenticated;
-    } catch (_) {
-      return true;
-    }
-  }
+  Future<bool> canNavigate(NavigationResolver resolver) async =>
+      getIt<AuthRepository>().isAuthenticated;
 
   @override
   void onUnauthorized(NavigationResolver resolver, StackRouter router) {

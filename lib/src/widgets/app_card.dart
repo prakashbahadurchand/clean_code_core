@@ -18,15 +18,12 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = Card(
+    final content = Padding(padding: padding, child: child);
+    // The ink has to be inside the card, or its surface hides the ripple.
+    return Card(
       margin: EdgeInsets.zero,
-      child: Padding(padding: padding, child: child),
-    );
-    if (onTap == null) return card;
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-      onTap: onTap,
-      child: card,
+      clipBehavior: onTap == null ? null : Clip.antiAlias,
+      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
     );
   }
 }

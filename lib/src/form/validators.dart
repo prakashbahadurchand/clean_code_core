@@ -276,7 +276,8 @@ class Validators {
       if (str.isEmpty) return null;
       final name = fieldName ?? 'Phone number';
       final regex = RegExp(r'^\+?[0-9\s\-()]{7,20}$');
-      return regex.hasMatch(str)
+      final digits = str.replaceAll(RegExp('[^0-9]'), '');
+      return regex.hasMatch(str) && digits.length >= 7
           ? null
           : (customMessage ?? 'Enter a valid $name');
     };
@@ -292,7 +293,7 @@ class Validators {
       final uri = Uri.tryParse(str);
       final isValid =
           uri != null &&
-          uri.hasScheme &&
+          uri.host.isNotEmpty &&
           (uri.scheme == 'http' || uri.scheme == 'https');
       return isValid ? null : (customMessage ?? 'Enter a valid $name');
     };
@@ -369,8 +370,7 @@ class Validators {
       if (requireDigit && !RegExp(r'[0-9]').hasMatch(str)) {
         return customMessage ?? '$name must contain at least one number';
       }
-      if (requireSpecialChar &&
-          !RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(str)) {
+      if (requireSpecialChar && !RegExp(r'[^A-Za-z0-9\s]').hasMatch(str)) {
         return customMessage ??
             '$name must contain at least one special character';
       }
@@ -706,11 +706,19 @@ class Validators {
       final isIpv4 = RegExp(
         r'^((25[0-5]|(2[0-4]|1\d|[1-9]|)\d)\.?\b){4}$',
       ).hasMatch(str);
-      final isIpv6 = RegExp(
-        r'^([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$',
-      ).hasMatch(str);
+      final isIpv6 = _isIpv6(str);
       return isIpv4 || isIpv6 ? null : (customMessage ?? 'Enter a valid $name');
     };
+  }
+
+  /// Accepts compressed forms such as `::1` too.
+  static bool _isIpv6(String value) {
+    try {
+      Uri.parseIPv6Address(value);
+      return true;
+    } on FormatException {
+      return false;
+    }
   }
 
   /// Fails if string cannot be parsed as valid JSON.

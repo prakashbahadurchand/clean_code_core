@@ -395,13 +395,16 @@ class _DataTableCardState extends State<DataTableCard> {
     }
 
     // 3. Table content
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minWidth: MediaQuery.sizeOf(context).width - 64,
+    // Fill the card, which is narrower than the screen next to a sidebar.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: constraints.hasBoundedWidth ? constraints.maxWidth : 0,
+          ),
+          child: widget.child,
         ),
-        child: widget.child,
       ),
     );
   }

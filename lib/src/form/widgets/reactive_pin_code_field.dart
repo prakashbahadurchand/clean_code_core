@@ -33,8 +33,11 @@ class _ReactivePinCodeFieldState extends State<ReactivePinCodeField> {
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.field.value);
-    _focusNode = FocusNode();
+    _focusNode = FocusNode()..addListener(_onFocusChange);
   }
+
+  /// The focused box is drawn by hand, so it needs a rebuild.
+  void _onFocusChange() => setState(() {});
 
   @override
   void didUpdateWidget(covariant ReactivePinCodeField oldWidget) {
@@ -95,27 +98,29 @@ class _ReactivePinCodeFieldState extends State<ReactivePinCodeField> {
                   final isFocused =
                       _focusNode.hasFocus && index == currentValue.length;
 
-                  return Container(
-                    width: 48,
-                    height: 56,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: widget.field.hasError
-                            ? theme.colorScheme.error
-                            : isFocused
-                            ? theme.colorScheme.primary
-                            : theme.dividerColor,
-                        width: isFocused || widget.field.hasError ? 2 : 1,
+                  return Flexible(
+                    child: Container(
+                      width: 48,
+                      height: 56,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: widget.field.hasError
+                              ? theme.colorScheme.error
+                              : isFocused
+                              ? theme.colorScheme.primary
+                              : theme.dividerColor,
+                          width: isFocused || widget.field.hasError ? 2 : 1,
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      widget.obscureText && hasChar ? '●' : char,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                      child: Text(
+                        widget.obscureText && hasChar ? '●' : char,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   );

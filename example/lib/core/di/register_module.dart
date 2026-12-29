@@ -4,6 +4,8 @@ import 'package:flutter_prakash_ads/flutter_prakash_ads.dart'
     hide NetworkInfo, NetworkInfoImpl;
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/config/config.dart';
+import 'package:clean_code_core_example/core/di/injection.dart';
+import 'package:clean_code_core_example/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,14 +13,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 @module
 abstract class RegisterModule {
   @lazySingleton
-  Dio dio(AppEnv env, AuthInterceptor authInterceptor) => Dio(
-    BaseOptions(
-      baseUrl: env.apiBaseUrl,
-      connectTimeout: Duration(seconds: env.apiTimeoutSeconds),
-      receiveTimeout: Duration(seconds: env.apiTimeoutSeconds),
-      headers: {'Accept': 'application/json'},
-    ),
-  )..interceptors.add(authInterceptor);
+  Dio dio(AppEnv env, AuthInterceptor authInterceptor) =>
+      Dio(
+          BaseOptions(
+            baseUrl: env.apiBaseUrl,
+            connectTimeout: Duration(seconds: env.apiTimeoutSeconds),
+            receiveTimeout: Duration(seconds: env.apiTimeoutSeconds),
+            headers: {'Accept': 'application/json'},
+          ),
+        )
+        ..interceptors.addAll([
+          authInterceptor,
+          DevtoolsNetworkInspectorInterceptor(
+            controller: DevtoolsNetworkInspectorController.instance,
+            enabled: env.isDev,
+          ),
+        ]);
 
   @lazySingleton
   DioClient dioClient(Dio dio) => DioClient(dio);
@@ -50,8 +60,11 @@ abstract class RegisterModule {
       const CleanCodeSecureStorage();
 
   @lazySingleton
-  AuthInterceptor authInterceptor(SecureStorage storage) =>
-      AuthInterceptor(storage);
+  AuthInterceptor authInterceptor(SecureStorage storage) => AuthInterceptor(
+    storage,
+    // Resolved on use: the session ends when the server rejects it.
+    onUnauthorized: () => getIt<AuthCubit>().logout(),
+  );
 
   @lazySingleton
   AccountSwitcherService accountSwitcherService(SecureStorage storage) =>

@@ -45,7 +45,115 @@ class _FakeErrorHandler extends ErrorInterceptorHandler {
   }
 }
 
+/// Answers each request with the next of [_statuses].
+class _FakeAdapter implements HttpClientAdapter {
+  _FakeAdapter(this._statuses);
+  final List<int> _statuses;
+  final List<Object?> tokens = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    tokens.add(options.headers['Authorization']);
+    return ResponseBody.fromString('ok', _statuses.removeAt(0));
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
+  group('AuthInterceptor refresh', () {
+    const key = CleanCodeStorageKeys.accessToken;
+    late _InMemorySecureStorage storage;
+    late int refreshes;
+    late int unauthorized;
+
+    setUp(() async {
+      storage = _InMemorySecureStorage();
+      await storage.write(key, 'old');
+      refreshes = 0;
+      unauthorized = 0;
+    });
+
+    (Dio, _FakeAdapter) client({
+      required List<int> first,
+      List<int> retry = const [],
+      Future<String?> Function()? refresh,
+    }) {
+      final retryAdapter = _FakeAdapter([...retry]);
+      final dio = Dio()..httpClientAdapter = _FakeAdapter([...first]);
+      dio.interceptors.add(
+        AuthInterceptor(
+          storage,
+          retryDio: Dio()..httpClientAdapter = retryAdapter,
+          onUnauthorized: () async => unauthorized++,
+          onRefreshToken: (_) {
+            refreshes++;
+            return refresh?.call() ?? Future.value('new');
+          },
+        ),
+      );
+      return (dio, retryAdapter);
+    }
+
+    test('refreshes once for concurrent 401s', () async {
+      final (dio, retry) = client(first: [401, 401], retry: [200, 200]);
+      await Future.wait([
+        dio.get<void>('https://x.dev/a'),
+        dio.get<void>('https://x.dev/b'),
+      ]);
+      expect(refreshes, 1);
+      expect(retry.tokens, ['Bearer new', 'Bearer new']);
+    });
+
+    test('keeps the new token when the retry fails', () async {
+      final (dio, _) = client(first: [401], retry: [500]);
+      await expectLater(
+        dio.get<void>('https://x.dev'),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.response?.statusCode,
+            'status',
+            500,
+          ),
+        ),
+      );
+      expect(await storage.read(key), 'new');
+      expect(unauthorized, 0);
+    });
+
+    test('clears the session when the new token is rejected', () async {
+      final (dio, _) = client(first: [401], retry: [401]);
+      await expectLater(dio.get<void>('https://x.dev'), throwsException);
+      expect(await storage.read(key), isNull);
+      expect(unauthorized, 1);
+    });
+
+    test('stays signed in when the refresh fails offline', () async {
+      final (dio, _) = client(
+        first: [401],
+        refresh: () async => throw const NetworkException(),
+      );
+      await expectLater(dio.get<void>('https://x.dev'), throwsException);
+      expect(await storage.read(key), 'old');
+      expect(unauthorized, 0);
+    });
+
+    test('clears the session when the refresh is rejected', () async {
+      final (dio, _) = client(
+        first: [401],
+        refresh: () async => throw const AuthException(),
+      );
+      await expectLater(dio.get<void>('https://x.dev'), throwsException);
+      expect(await storage.read(key), isNull);
+      expect(unauthorized, 1);
+    });
+  });
+
   group('AuthInterceptor', () {
     late _InMemorySecureStorage storage;
     late AuthInterceptor interceptor;

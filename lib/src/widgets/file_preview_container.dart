@@ -1,5 +1,9 @@
+import 'dart:async';
 import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 
 /// Supported source types for previewing files.
@@ -224,6 +228,91 @@ class _FilePreviewContainerState extends State<FilePreviewContainer> {
   int _currentPage = 0;
   bool _isPdfReady = false;
   PDFViewController? _pdfViewController;
+  Uint8List? _pdfData;
+  Object? _pdfError;
+  CancelToken? _download;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPdf());
+  }
+
+  @override
+  void didUpdateWidget(FilePreviewContainer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.filePath != widget.filePath ||
+        oldWidget.fileType != widget.fileType ||
+        oldWidget.sourceType != widget.sourceType) {
+      _pdfData = null;
+      _pdfError = null;
+      _isPdfReady = false;
+      _totalPages = 0;
+      _currentPage = 0;
+      unawaited(_loadPdf());
+    }
+  }
+
+  @override
+  void dispose() {
+    _download?.cancel();
+    super.dispose();
+  }
+
+  /// The native viewer only opens local files, so network and asset documents
+  /// are handed over as bytes.
+  Future<void> _loadPdf() async {
+    _download?.cancel();
+    if (widget.fileType != FileType.pdf ||
+        widget.sourceType == FileSourceType.file) {
+      return;
+    }
+    final token = _download = CancelToken();
+    try {
+      final data = widget.sourceType == FileSourceType.asset
+          ? (await rootBundle.load(widget.filePath)).buffer.asUint8List()
+          : await _downloadBytes(token);
+      if (!mounted || token.isCancelled) return;
+      setState(() => _pdfData = data);
+    } catch (error) {
+      if (!mounted || token.isCancelled) return;
+      setState(() => _pdfError = error);
+    }
+  }
+
+  Future<Uint8List> _downloadBytes(CancelToken token) async {
+    final dio = Dio();
+    try {
+      final response = await dio.get<List<int>>(
+        widget.filePath,
+        cancelToken: token,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return Uint8List.fromList(response.data ?? const []);
+    } finally {
+      dio.close();
+    }
+  }
+
+  Widget _buildError(Object error, String message, {IconData? icon}) {
+    if (widget.errorWidgetBuilder != null) {
+      return widget.errorWidgetBuilder!(context, error);
+    }
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon ?? Icons.broken_image_rounded,
+            size: 64,
+            color: Colors.grey,
+          ),
+          const SizedBox(height: 12),
+          Text(message, style: const TextStyle(color: Colors.grey)),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -285,28 +374,8 @@ class _FilePreviewContainerState extends State<FilePreviewContainer> {
                   const CircularProgressIndicator.adaptive(),
             );
           },
-          errorBuilder: (context, error, stackTrace) {
-            if (widget.errorWidgetBuilder != null) {
-              return widget.errorWidgetBuilder!(context, error);
-            }
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.broken_image_rounded,
-                    size: 64,
-                    color: Colors.grey,
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Failed to load image',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
-            );
-          },
+          errorBuilder: (_, error, _) =>
+              _buildError(error, 'Failed to load image'),
         );
         break;
 
@@ -314,33 +383,18 @@ class _FilePreviewContainerState extends State<FilePreviewContainer> {
         imageWidget = Image.file(
           File(widget.filePath),
           fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) {
-            if (widget.errorWidgetBuilder != null) {
-              return widget.errorWidgetBuilder!(context, error);
-            }
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.broken_image_rounded,
-                    size: 64,
-                    color: Colors.grey,
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Local image file not found',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
-            );
-          },
+          errorBuilder: (_, error, _) =>
+              _buildError(error, 'Local image file not found'),
         );
         break;
 
       case FileSourceType.asset:
-        imageWidget = Image.asset(widget.filePath, fit: BoxFit.contain);
+        imageWidget = Image.asset(
+          widget.filePath,
+          fit: BoxFit.contain,
+          errorBuilder: (_, error, _) =>
+              _buildError(error, 'Image asset not found'),
+        );
         break;
     }
 
@@ -356,39 +410,47 @@ class _FilePreviewContainerState extends State<FilePreviewContainer> {
   }
 
   Widget _buildPdfViewer(BuildContext context) {
+    if (_pdfError != null) {
+      return _buildError(
+        _pdfError!,
+        'Failed to load document',
+        icon: Icons.picture_as_pdf_outlined,
+      );
+    }
+    final isLocal = widget.sourceType == FileSourceType.file;
     return Stack(
       children: [
-        PDFView(
-          filePath: widget.filePath,
-          onRender: (pages) {
-            setState(() {
-              _totalPages = pages ?? 0;
-              _isPdfReady = true;
-            });
-            if (pages != null) {
-              widget.onPdfRendered?.call(pages);
-            }
-          },
-          onViewCreated: (controller) {
-            _pdfViewController = controller;
-          },
-          onPageChanged: (page, total) {
-            final cur = page ?? 0;
-            final tot = total ?? _totalPages;
-            setState(() {
-              _currentPage = cur;
-              _totalPages = tot;
-            });
-            widget.onPageChanged?.call(cur + 1, tot);
-          },
-          onError: (error) {
-            if (widget.errorWidgetBuilder != null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Error loading PDF: $error')),
-              );
-            }
-          },
-        ),
+        if (isLocal || _pdfData != null)
+          PDFView(
+            key: ValueKey(widget.filePath),
+            filePath: isLocal ? widget.filePath : null,
+            pdfData: isLocal ? null : _pdfData,
+            onRender: (pages) {
+              setState(() {
+                _totalPages = pages ?? 0;
+                _isPdfReady = true;
+              });
+              if (pages != null) {
+                widget.onPdfRendered?.call(pages);
+              }
+            },
+            onViewCreated: (controller) {
+              _pdfViewController = controller;
+            },
+            onPageChanged: (page, total) {
+              final cur = page ?? 0;
+              final tot = total ?? _totalPages;
+              setState(() {
+                _currentPage = cur;
+                _totalPages = tot;
+              });
+              widget.onPageChanged?.call(cur + 1, tot);
+            },
+            onError: (error) {
+              if (!mounted) return;
+              setState(() => _pdfError = error as Object? ?? 'Unknown error');
+            },
+          ),
         if (!_isPdfReady)
           Center(
             child:

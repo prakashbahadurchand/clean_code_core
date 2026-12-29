@@ -1,3 +1,5 @@
+import '../../network/failures.dart';
+
 /// Sealed UI state for data-fetching cubits — no codegen required.
 ///
 /// ```dart
@@ -14,7 +16,8 @@ sealed class UiState<T> {
   const factory UiState.initial() = UiInitial<T>;
   const factory UiState.loading() = UiLoading<T>;
   const factory UiState.success(T data) = UiSuccess<T>;
-  const factory UiState.failure(String message) = UiFailure<T>;
+  const factory UiState.failure(String message, [Failure? failure]) =
+      UiFailure<T>;
 
   // ── Convenience getters ────────────────────────────────────────────────
 
@@ -32,6 +35,12 @@ sealed class UiState<T> {
   /// Returns the error message if [UiFailure], otherwise `null`.
   String? get errorMessage => switch (this) {
     UiFailure<T>(:final message) => message,
+    _ => null,
+  };
+
+  /// Returns the domain [Failure] behind a [UiFailure], if it is known.
+  Failure? get failureOrNull => switch (this) {
+    UiFailure<T>(:final failure) => failure,
     _ => null,
   };
 
@@ -112,7 +121,12 @@ class UiSuccess<T> extends UiState<T> {
 
 class UiFailure<T> extends UiState<T> {
   final String message;
-  const UiFailure(this.message);
+
+  /// The cause, e.g. to show a retry button only for a [NetworkFailure].
+  ///
+  /// Not part of equality, so states can still be compared by [message].
+  final Failure? failure;
+  const UiFailure(this.message, [this.failure]);
 
   @override
   bool operator ==(Object other) =>

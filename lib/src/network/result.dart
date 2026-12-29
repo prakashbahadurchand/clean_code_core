@@ -1,5 +1,5 @@
 import 'dart:async' as async;
-import 'exceptions.dart' hide TimeoutException;
+import 'failure_mapper.dart';
 import 'failures.dart';
 
 /// Type alias for cleaner repository signatures.
@@ -19,7 +19,8 @@ sealed class Result<T> {
 
   /// Executes an asynchronous [call], automatically wrapping it in a [Result].
   ///
-  /// - Catches any thrown exceptions and processes them via optional [onError].
+  /// - Catches any thrown exceptions and processes them via optional [onError],
+  ///   falling back to [FailureMapper.fromError].
   /// - Runs optional [onSuccess] when the call succeeds.
   static FutureResult<T> fromAsync<T>({
     required async.Future<T> Function() call,
@@ -31,46 +32,9 @@ sealed class Result<T> {
       final processedData = onSuccess != null ? onSuccess(data) : data;
       return Result.success(processedData);
     } catch (error, stackTrace) {
-      if (onError != null) {
-        return Result.error(onError(error, stackTrace));
-      }
-
-      // Default fallback conversion if no custom onError is provided
-      if (error is Failure) {
-        return Result.error(error);
-      }
-
-      if (error is ServerException) {
-        return Result.error(ServerFailure(error.message));
-      } else if (error is CacheException) {
-        return Result.error(CacheFailure(error.message));
-      } else if (error is NetworkException) {
-        return Result.error(const NetworkFailure());
-      } else if (error is ParsingException) {
-        return Result.error(ParsingFailure(error.message));
-      } else if (error is AuthException) {
-        return Result.error(AuthFailure(error.message));
-      } else if (error is PermissionDeniedException) {
-        return Result.error(
-          PermissionFailure(error.message, error.permissionName),
-        );
-      } else if (error is FilePickerException) {
-        return Result.error(FilePickerFailure(error.message));
-      } else if (error is AppTimeoutException) {
-        return Result.error(TimeoutFailure(error.message));
-      } else if (error is async.TimeoutException) {
-        return Result.error(
-          TimeoutFailure(
-            error.message ?? 'Request timed out. Please try again.',
-          ),
-        );
-      } else if (error is CancellationException) {
-        return Result.error(CancelledFailure(error.message));
-      } else if (error is ValidationException) {
-        return Result.error(ValidationFailure(error.message, error.errors));
-      }
-
-      return Result.error(UnexpectedFailure(error.toString()));
+      return Result.error(
+        onError?.call(error, stackTrace) ?? FailureMapper.fromError(error),
+      );
     }
   }
 

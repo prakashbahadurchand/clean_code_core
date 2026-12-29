@@ -113,6 +113,10 @@ class AppThemeBuilder {
           borderRadius: AppRadii.borderMd,
           borderSide: BorderSide(color: AppColors.error),
         ),
+        focusedErrorBorder: const OutlineInputBorder(
+          borderRadius: AppRadii.borderMd,
+          borderSide: BorderSide(color: AppColors.error, width: 2),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -181,6 +185,10 @@ class AppThemeBuilder {
         errorBorder: const OutlineInputBorder(
           borderRadius: AppRadii.borderMd,
           borderSide: BorderSide(color: AppColors.error),
+        ),
+        focusedErrorBorder: const OutlineInputBorder(
+          borderRadius: AppRadii.borderMd,
+          borderSide: BorderSide(color: AppColors.error, width: 2),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(

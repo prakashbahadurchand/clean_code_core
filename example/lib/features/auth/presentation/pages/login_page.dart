@@ -1,3 +1,4 @@
+import 'package:clean_code_core_example/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/core/core.dart';
@@ -35,6 +36,7 @@ class _LoginForm extends StatelessWidget {
         child: ReactiveFormListener<LoginCubit, LoginState>(
           successMessage: 'Welcome back!',
           onSuccess: (context, state) {
+            context.read<AuthCubit>().checkAuthStatus();
             context.router.replaceAll([const DashboardRoute()]);
           },
           child: Center(

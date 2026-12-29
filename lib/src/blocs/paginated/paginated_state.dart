@@ -28,7 +28,7 @@ abstract class PaginatedState<T, F> with _$PaginatedState<T, F> {
   bool get isRefreshing => status.isLoading && totalLoaded > 0;
 
   /// Whether data has loaded successfully but returned zero items.
-  bool get isEmpty => !status.isLoading && totalLoaded == 0;
+  bool get isEmpty => status.isSuccess && totalLoaded == 0;
 
   /// Whether the request resulted in a failure.
   bool get hasError => status.isFailure;

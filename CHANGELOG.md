@@ -1,3 +1,79 @@
+## 1.1.0
+
+* **GraphQL Support** (Ferry or any `gql` client, no new dependencies):
+  * Added `BaseGraphQLRemoteSource` with `execute` and `watch`, which unwrap errors and select non-null data. Clients plug in through `GraphQLPayload`; raw `Link` responses are adapted by `.payloads`.
+  * Added `BaseRemoteRepository` with `safeCall`, `safeMappedCall`, `safeMappedListCall`, `safeMappedStream`, and an overridable `mapFailure`.
+  * Added `Mapper<M, E>` for model-to-entity conversion, with `.list` for collections.
+  * Added the sealed `RemoteException` (`GraphQLRemoteException`, `EmptyDataException`).
+  * Added `GraphQLAuthLink`, which attaches the access token, refreshes it once for all rejected operations, resends them, and calls `onSessionExpired` only when the refresh is refused.
+  * `execute` times out after 30 seconds by default (`timeout`).
+  * Added `BaseRemoteRepository.failureCodes` to map backend error codes, and the `onError` hook to report errors.
+  * Added `FakeLink` in the new `testing.dart` entry point.
+* **Error Handling**:
+  * Added `FailureMapper`, now used by `Result.fromAsync`, with support for GraphQL and `LinkException` errors.
+  * Added optional `ServerFailure.code`, which keeps a GraphQL error's `extensions['code']`.
+  * Field errors of GraphQL validation errors and of HTTP 400/422 responses are kept in `ValidationFailure.errors`.
+  * **Behavior change**: `SocketException`, `TlsException`, `HttpException` and `DioException` now map to specific failures instead of `UnexpectedFailure`.
+  * **Fix**: Exceptions extending `AppException` now compare by value.
+* **GraphQLLoggerLink**:
+  * **Behavior change**: Logs in debug builds only; previously also in profile builds.
+  * Redacts passwords, tokens and other sensitive values from variables and data, and no longer prints request headers when a link fails.
+  * Logs GraphQL error codes and paths. Added `enabled`, `sensitiveKeys` and `onLog` options.
+* **DevTools**:
+  * **Fix**: `DevtoolsGraphqlLink` no longer swallows link errors; callers never saw them while the inspector was attached.
+  * Rebuilt the GraphQL inspector: split view on wide screens, type/error/in-flight filters, live subscriptions, cancelled operations, HTTP status, headers, error codes, highlighted documents, and copy as JSON.
+  * `DevtoolsGraphqlLink` redacts sensitive values and adds a summary of each operation to the Logger tab. `controller` is now optional.
+  * Added `DevtoolsLogger.hookFlutterLogger()` and `FlutterLogger.onLog` to mirror app logs into the Logger tab.
+  * **Fix**: Copied cURL commands are quoted correctly for the shell.
+  * The Logger tab shows time, level and tag, colored by level.
+  * **Fix**: Editing a string list in the Preferences tab failed to save, and saving reformatted stored JSON.
+  * **Fix**: Changing a filter in the App Data tab emptied open folders.
+  * **Fix**: Custom options registered after `load()` ignored their saved value.
+* **State Management**:
+  * Added `BaseUiCubit.executeStream` for `Stream<Result<T>>`.
+  * Added `UiFailure.failure` and `UiState.failureOrNull`, exposing the domain `Failure` behind an error message.
+  * `BaseUiCubit` ignores stale responses, turns thrown errors into failures, and has `retry()`, `onFailure`, an optional initial state, and `showLoading`/`keepDataOnLoading` for pull-to-refresh.
+  * Added `BasePaginatedCubit` for cursor- or offset-based lists, with `keyOf` deduplication, `PagingInfo` and `PaginatedResult`. `BasePagingCubit` is built on it, and `PagingListView` shows both.
+  * Added `ModelFormCubit` for forms that edit one model: dirty and touched tracking, server field errors, and `reset()`.
+  * Added `UiSelector`, `UiDataSelector`, `FormFieldSelector`, `context.isUiLoading` and `context.selectUiData` for selective rebuilds, and `UiStateBuilder.onRetry`.
+  * Added `SafeEmitMixin`, `EffectEmitterMixin`, `RequestGuardMixin` and `DebouncedActionMixin`.
+  * Added the sealed `UiEffect` for the built-in effects, and `HapticEffect`.
+  * **Behavior change**: `CleanCodeEffectListener` without `onEffect` now shows `ShowDialogEffect`, which it used to ignore.
+  * **Fix**: `BaseBloc.handleResult` no longer stays in loading when the call throws.
+  * **Fix**: `BasePagingCubit` crashed on its first page, and could mix in a page superseded by `refresh()`.
+  * **Fix**: `PaginatedListView`, `PaginatedGridView` and `PaginatedSliverList` never loaded their first page. Paging now also stops after a short page, and `insertItem`/`updateItem`/`removeItem` no longer cause pages to be fetched twice.
+  * **Fix**: Clearing a paginated search also clears its text, and typing back to the applied query cancels the pending search.
+  * **Fix**: `PagingListView` loads on when a page is shorter than the screen, and offers a retry when a later page fails.
+  * Failed pages throw `PageLoadException`, which carries the `Failure`. `PaginatedState.isEmpty` is true only after a successful load.
+* **Forms**:
+  * **Fix**: `Field.update(null)` clears a nullable field; it used to keep the old value.
+  * **Fix**: `FormCubit` and `BaseFormCubit` ignore repeated submits, and end in failure instead of loading forever when the call throws.
+  * **Fix**: `ReactiveDatePicker` crashed when today was outside its range. Its default range now starts in 1900.
+  * **Fix**: `ReactiveSegmentedButton` could not change its value with `multiSelectionEnabled`; `ReactivePinCodeField` highlights the focused box and fits narrow screens.
+  * **Behavior change**: `url` requires a host, `phone` at least 7 digits, `strongPassword` accepts any symbol, and `ipAddress` accepts compressed IPv6.
+* **Admin**:
+  * **Fix**: `AdminPanelScaffold` reported and highlighted the wrong destination when roles hid an item, or when the menu had headers or dividers on mobile.
+  * **Behavior change**: An empty `currentUserRoles` hides restricted items instead of showing all of them. Roles now also apply to child items.
+  * `AdminNavItem.route` of child items and `AdminBreadcrumbItem.route` now navigate when there is no `onTap`.
+  * **Fix**: `context.screenWidth` and `context.screenHeight` did not compile when importing the whole package.
+  * **Fix**: `ViewEditDeleteButton` never deletes without confirmation.
+* **Widgets**:
+  * **Fix**: `FilePreviewContainer` opens network and asset PDFs, and shows an error when one fails to load.
+  * **Fix**: `InAppWebViewContainer` no longer replaces a working page with an error when only an image or script fails.
+  * **Fix**: `showAppPromptDialog` used its controller after disposing it.
+  * **Fix**: `DebugBanner` no longer forces right-to-left apps to left-to-right.
+  * **Fix**: `AppAvatar` falls back to the initials when its image fails, `AppCard` shows its ripple, and long texts no longer overflow `AppSectionHeader` and `AppKeyValueRow`.
+* **Storage, Routing & Firebase**:
+  * **Fix**: `BasePrefs` returned the default for string lists after an app restart.
+  * **Fix**: A `CleanCodeRouteGuard` that throws denies access instead of leaving navigation hanging.
+  * **Fix**: Initializing `FirebaseCrashlyticsManager` twice made its error handlers call themselves forever.
+* **Authentication**:
+  * **Fix**: `AuthInterceptor` signs the user out only when the server rejects the session, not when a refresh or retry fails because of the network or a server error. Concurrent 401s now refresh the token once.
+  * **Fix**: `AccountSwitcherService.saveAccount` now stores the account's tokens as the current credentials, and refreshed tokens are kept when switching.
+  * **Behavior change**: `onAccountChanged` also runs when `saveAccount` activates a different account, and no longer runs when an inactive account is removed.
+* **Docs**: Added GraphQL and DevTools walkthroughs to the README, and removed APIs that are not part of this package.
+* **Example**: Tokens moved to secure storage, sessions survive a restart, the auth guard no longer allows access on errors, and ads consent no longer delays the first frame.
+
 ## 1.0.17
 
 * **Dependency Cleanup & Upgrades**:

@@ -34,7 +34,7 @@ class ReactiveFormListener<C extends FormCubit<S>, S extends FormState>
                   children: [
                     const Icon(Icons.check_circle, color: Colors.white),
                     const SizedBox(width: 8),
-                    Text(successMessage!),
+                    Expanded(child: Text(successMessage!)),
                   ],
                 ),
                 backgroundColor: Colors.green.shade700,

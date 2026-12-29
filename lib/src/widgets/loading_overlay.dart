@@ -39,7 +39,13 @@ class LoadingOverlay {
     hide(); // Dismiss any existing overlay before showing a new one
 
     final overlayState = navigatorKey.currentState?.overlay;
-    if (overlayState == null) return;
+    if (overlayState == null) {
+      debugPrint(
+        'LoadingOverlay: no navigator found. Pass LoadingOverlay.navigatorKey '
+        "to your app, or set it to your router's key.",
+      );
+      return;
+    }
 
     _overlayEntry = OverlayEntry(
       builder: (BuildContext overlayContext) {

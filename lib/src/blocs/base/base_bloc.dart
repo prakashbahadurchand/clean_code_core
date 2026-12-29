@@ -1,7 +1,8 @@
-import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'clean_code_effects.dart';
+import '../../network/failure_mapper.dart';
 import '../../network/result.dart';
+import 'cubit_mixins.dart';
 import 'ui_state.dart';
 
 /// Enterprise base Bloc with lifecycle-safe emit, side-effect stream,
@@ -38,27 +39,18 @@ import 'ui_state.dart';
 /// }
 /// ```
 abstract class BaseBloc<E, S> extends Bloc<E, S>
+    with EffectEmitterMixin<CleanCodeEffect>
     implements CleanCodeEffectEmitter {
   BaseBloc(super.initialState);
 
-  final StreamController<CleanCodeEffect> _effectController =
-      StreamController<CleanCodeEffect>.broadcast();
-
   /// Stream of one-shot side-effects consumed by [CleanCodeEffectListener].
   @override
-  Stream<CleanCodeEffect> get effectStream => _effectController.stream;
+  Stream<CleanCodeEffect> get effectStream => effects;
 
   /// Lifecycle-safe emit for Bloc event handlers.
   void safeEmit(S newState, Emitter<S> emit) {
     if (!isClosed) {
       emit(newState);
-    }
-  }
-
-  /// Fires a one-shot [CleanCodeEffect] to the UI layer.
-  void emitEffect(CleanCodeEffect effect) {
-    if (!_effectController.isClosed) {
-      _effectController.add(effect);
     }
   }
 
@@ -72,22 +64,21 @@ abstract class BaseBloc<E, S> extends Bloc<E, S>
     required Emitter<S> emit,
     required S Function(UiState<T> uiState) builder,
   }) async {
-    safeEmit(builder(const UiState.loading()), emit);
+    safeEmit(builder(UiLoading<T>()), emit);
 
-    final result = await call();
+    Result<T> result;
+    try {
+      result = await call();
+    } catch (error) {
+      result = Result.error(FailureMapper.fromError(error));
+    }
     result.when(
       success: (data) {
         safeEmit(builder(UiState.success(data)), emit);
       },
       error: (failure) {
-        safeEmit(builder(UiState.failure(failure.errorMessage)), emit);
+        safeEmit(builder(UiState.failure(failure.errorMessage, failure)), emit);
       },
     );
-  }
-
-  @override
-  Future<void> close() {
-    unawaited(_effectController.close());
-    return super.close();
   }
 }

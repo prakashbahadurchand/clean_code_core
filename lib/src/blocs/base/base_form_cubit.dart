@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../network/failure_mapper.dart';
 import '../../network/failures.dart';
 import '../../network/result.dart';
 import 'base_cubit.dart';
@@ -119,6 +120,9 @@ abstract class BaseFormCubit<S extends FormCubitState<R>, R>
     void Function(R data)? onSuccess,
     void Function(Failure failure)? onError,
   }) async {
+    // Ignore repeated taps while a submission is running.
+    if (state.isInProgress) return;
+
     // Validate
     if (!state.isValid) {
       safeEmit(state.copyWith(status: FormStatus.failure) as S);
@@ -129,7 +133,12 @@ abstract class BaseFormCubit<S extends FormCubitState<R>, R>
     safeEmit(state.copyWith(status: FormStatus.inProgress) as S);
 
     // Execute
-    final result = await call();
+    Result<R> result;
+    try {
+      result = await call();
+    } catch (error) {
+      result = Result.error(FailureMapper.fromError(error));
+    }
     result.when(
       success: (data) {
         safeEmit(state.copyWith(status: FormStatus.success, result: data) as S);

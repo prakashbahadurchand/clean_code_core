@@ -6,81 +6,94 @@ import 'package:gql/language.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 
+import 'graphql_log_utils.dart';
+
 /// Pretty-prints every GraphQL operation flowing through the [Link] chain:
 /// the document, request variables, and response data/errors, tagged with
-/// the round-trip duration. Logs in debug and profile builds only.
+/// the round-trip duration. Logs in debug builds only, unless [enabled] is set.
+///
+/// Values of sensitive keys (passwords, tokens, secrets, one-time codes) are
+/// redacted from variables and data, and request headers are never printed.
+/// Values written inline in the document are not redacted: use variables.
 class GraphQLLoggerLink extends Link {
   /// Creates a [GraphQLLoggerLink].
-  const GraphQLLoggerLink();
+  ///
+  /// [sensitiveKeys] are extra, case-insensitive field names to redact.
+  /// [onLog] replaces the default `dart:developer` log.
+  const GraphQLLoggerLink({
+    this.sensitiveKeys = const {},
+    this.enabled = kDebugMode,
+    this.onLog = _developerLog,
+  });
+
+  /// Extra field names whose values are redacted.
+  final Set<String> sensitiveKeys;
+
+  /// Receives each formatted log entry.
+  final void Function(String message) onLog;
+
+  /// Whether to log at all; by default only in debug builds.
+  final bool enabled;
 
   static const String _dividerTilde =
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~';
   static const String _dividerDotted =
       '......................................................................';
 
+  static void _developerLog(String message) => dev.log(message, name: '#');
+
   @override
   Stream<Response> request(Request request, [NextLink? forward]) {
-    final String operationName =
-        request.operation.operationName ?? 'UnknownOperation';
-    final int colorSeed = request.hashCode;
-
-    if (kDebugMode || kProfileMode) {
-      dev.log(
-        '\n$_dividerTilde\n${_colorHeader('📤 Request: $operationName 📤', colorSeed)}\n$_dividerTilde\n'
-        'Document: \n${printNode(request.operation.document)}\n$_dividerDotted\n'
-        'Variables: \n${_prettyJson(request.variables)}\n$_dividerDotted\n',
-        name: '#',
-      );
+    if (forward == null) {
+      throw StateError('GraphQLLoggerLink must be followed by another link');
     }
+    if (!enabled) return forward(request);
 
-    final DateTime startTime = DateTime.now();
+    final String name = request.operation.operationName ?? 'UnknownOperation';
+    final int colorSeed = name.hashCode;
+    final Stopwatch stopwatch = Stopwatch()..start();
+    String elapsed() => '(${stopwatch.elapsedMilliseconds}ms)';
 
-    return forward!(request)
+    _log('📤 Request: $name 📤', colorSeed, {
+      'Document': printNode(request.operation.document),
+      'Variables': _prettyJson(_redact(request.variables)),
+    });
+
+    return forward(request)
         .map((Response response) {
-          final String duration = DateTime.now()
-              .difference(startTime)
-              .inMilliseconds
-              .toString();
+          final List<GraphQLError> errors = response.errors ?? const [];
+          final String data = _prettyJson(_redact(response.data));
 
-          if (kDebugMode || kProfileMode) {
-            if (response.errors != null && response.errors!.isNotEmpty) {
-              dev.log(
-                '\n$_dividerTilde\n'
-                '${_colorHeader('❌ Error: $operationName (${duration}ms) ❌', colorSeed)}\n$_dividerTilde\n'
-                'Data: \n${_prettyJson(response.data)}\n$_dividerDotted\n'
-                'Errors: \n${_prettyJson(response.errors!.map((GraphQLError e) => e.message).toList())}\n$_dividerDotted\n',
-                name: '#',
-              );
-            } else {
-              dev.log(
-                '\n$_dividerTilde\n'
-                '${_colorHeader('✅ Response: $operationName (${duration}ms) ✅', colorSeed)}\n$_dividerTilde\n'
-                'Data: \n${_prettyJson(response.data)}\n$_dividerDotted\n',
-                name: '#',
-              );
-            }
+          if (errors.isEmpty) {
+            _log('✅ Response: $name ${elapsed()} ✅', colorSeed, {'Data': data});
+          } else {
+            _log('❌ Error: $name ${elapsed()} ❌', colorSeed, {
+              'Data': data,
+              'Errors': _prettyJson(graphQLErrorsToJson(errors)),
+            });
           }
-
           return response;
         })
         .handleError((Object error, StackTrace stackTrace) {
-          if (kDebugMode || kProfileMode) {
-            final String duration = DateTime.now()
-                .difference(startTime)
-                .inMilliseconds
-                .toString();
-
-            dev.log(
-              '\n$_dividerTilde\n'
-              '${_colorHeader('💥 Exception: $operationName (${duration}ms) 💥', colorSeed)}\n$_dividerTilde\n'
-              'Error: $error\n$_dividerDotted\n',
-              name: '#',
-            );
-          }
-
+          _log('💥 Exception: $name ${elapsed()} 💥', colorSeed, {
+            'Error': describeLinkError(error),
+          });
           Error.throwWithStackTrace(error, stackTrace);
         });
   }
+
+  void _log(String title, int colorSeed, Map<String, String> sections) {
+    final StringBuffer buffer = StringBuffer(
+      '\n$_dividerTilde\n${_colorHeader(title, colorSeed)}\n$_dividerTilde\n',
+    );
+    sections.forEach((String label, String body) {
+      buffer.write('$label: \n$body\n$_dividerDotted\n');
+    });
+    onLog(buffer.toString());
+  }
+
+  Object? _redact(Object? value) =>
+      redactSensitive(value, extraKeys: sensitiveKeys);
 
   static String _colorHeader(String text, int seed) {
     final int colorCode = 91 + (seed.abs() % 6);
@@ -92,28 +105,26 @@ class GraphQLLoggerLink extends Link {
       return '\x1B[33mnull\x1B[0m';
     }
 
-    try {
-      String jsonString = const JsonEncoder.withIndent(
-        '  ',
-      ).convert(jsonObject);
+    // Uploads and custom scalars are not JSON-encodable: print them as text.
+    String jsonString = JsonEncoder.withIndent(
+      '  ',
+      (Object? value) => value.toString(),
+    ).convert(jsonObject);
 
-      jsonString = jsonString.replaceAllMapped(
-        RegExp(
-          r'("([^"\\]*(\\.[^"\\]*)*)")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\btrue\b|\bfalse\b|\bnull\b)',
-        ),
-        (Match match) => match.group(1) != null
-            ? '\x1B[32m${match.group(1)}\x1B[0m'
-            : '\x1B[33m${match.group(4)}\x1B[0m',
-      );
+    jsonString = jsonString.replaceAllMapped(
+      RegExp(
+        r'("([^"\\]*(\\.[^"\\]*)*)")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\btrue\b|\bfalse\b|\bnull\b)',
+      ),
+      (Match match) => match.group(1) != null
+          ? '\x1B[32m${match.group(1)}\x1B[0m'
+          : '\x1B[33m${match.group(4)}\x1B[0m',
+    );
 
-      jsonString = jsonString.replaceAllMapped(
-        RegExp(r'\x1B\[32m("([^"\\]*(\\.[^"\\]*)*)")\x1B\[0m(?=\s*:)'),
-        (Match match) => '\x1B[36m${match.group(1)}\x1B[0m',
-      );
+    jsonString = jsonString.replaceAllMapped(
+      RegExp(r'\x1B\[32m("([^"\\]*(\\.[^"\\]*)*)")\x1B\[0m(?=\s*:)'),
+      (Match match) => '\x1B[36m${match.group(1)}\x1B[0m',
+    );
 
-      return jsonString.replaceAll(r'\n', '\n');
-    } catch (_) {
-      return jsonObject.toString();
-    }
+    return jsonString.replaceAll(r'\n', '\n');
   }
 }

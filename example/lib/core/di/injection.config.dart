@@ -107,6 +107,7 @@ import '../../features/splash/data/repositories/splash_repository.dart'
     as _i120;
 import '../../features/splash/presentation/blocs/splash_cubit.dart' as _i856;
 import '../ads/cubit/ads_cubit.dart' as _i169;
+import '../routes/app_router.dart' as _i629;
 import 'register_module.dart' as _i291;
 
 const String _dev = 'dev';
@@ -152,6 +153,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i44.LocalNotificationService>(
       () => registerModule.localNotificationService(),
     );
+    gh.lazySingleton<_i629.AppRouter>(() => _i629.AppRouter());
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => const _i107.AuthRemoteDataSource(),
     );
@@ -183,17 +185,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i627.LegalCubit>(
       () => _i627.LegalCubit(gh<_i168.CommonRepository>()),
     );
-    gh.lazySingleton<_i852.AuthLocalDataSource>(
-      () => _i852.AuthLocalDataSource(gh<_i460.SharedPreferences>()),
-    );
     gh.lazySingleton<_i870.OnboardingLocalDataSource>(
       () => _i870.OnboardingLocalDataSource(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i599.SettingsLocalDataSource>(
       () => _i599.SettingsLocalDataSource(gh<_i460.SharedPreferences>()),
-    );
-    gh.lazySingleton<_i240.SplashLocalDataSource>(
-      () => _i240.SplashLocalDataSource(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i1056.AppEnv>(
       () => _i719.ProdEnv(),
@@ -230,6 +226,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i403.SamplePagingCubit>(
       () => _i403.SamplePagingCubit(gh<_i665.DashboardRepository>()),
     );
+    gh.lazySingleton<_i852.AuthLocalDataSource>(
+      () => _i852.AuthLocalDataSource(
+        gh<_i460.SharedPreferences>(),
+        gh<_i44.SecureStorage>(),
+      ),
+    );
     gh.lazySingleton<_i44.ThemeCubit>(
       () => registerModule.themeCubit(gh<_i460.SharedPreferences>()),
     );
@@ -245,14 +247,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i361.Dio>(
       () => registerModule.dio(gh<_i658.AppEnv>(), gh<_i44.AuthInterceptor>()),
     );
-    gh.lazySingleton<_i120.SplashRepository>(
-      () => _i120.SplashRepository(gh<_i240.SplashLocalDataSource>()),
-    );
     gh.lazySingleton<_i674.SettingsRepository>(
       () => _i955.SettingsRepositoryImpl(gh<_i599.SettingsLocalDataSource>()),
     );
     gh.lazySingleton<_i44.DioClient>(
       () => registerModule.dioClient(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i240.SplashLocalDataSource>(
+      () => _i240.SplashLocalDataSource(
+        gh<_i460.SharedPreferences>(),
+        gh<_i852.AuthLocalDataSource>(),
+      ),
     );
     gh.lazySingleton<_i430.OnboardingRepository>(
       () =>
@@ -282,9 +287,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i573.SettingsCubit>(
       () => _i573.SettingsCubit(gh<_i674.SettingsRepository>())..init(),
     );
-    gh.factory<_i856.SplashCubit>(
-      () => _i856.SplashCubit(gh<_i120.SplashRepository>()),
-    );
     gh.factory<_i788.ChangePasswordUseCase>(
       () => _i788.ChangePasswordUseCase(gh<_i787.AuthRepository>()),
     );
@@ -310,6 +312,9 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           _i67.AuthCubit(gh<_i787.AuthRepository>(), gh<_i48.LogoutUseCase>())
             ..init(),
+    );
+    gh.lazySingleton<_i120.SplashRepository>(
+      () => _i120.SplashRepository(gh<_i240.SplashLocalDataSource>()),
     );
     gh.factory<_i301.EmailVerificationCubit>(
       () => _i301.EmailVerificationCubit(
@@ -337,6 +342,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i700.ResetPasswordCubit>(
       () => _i700.ResetPasswordCubit(gh<_i474.ResetPasswordUseCase>()),
+    );
+    gh.factory<_i856.SplashCubit>(
+      () => _i856.SplashCubit(gh<_i120.SplashRepository>()),
     );
     gh.factory<_i610.OnboardingCubit>(
       () => _i610.OnboardingCubit(

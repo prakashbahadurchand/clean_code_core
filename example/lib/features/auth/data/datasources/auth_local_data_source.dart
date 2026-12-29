@@ -5,33 +5,36 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 @lazySingleton
 class AuthLocalDataSource {
-  static const String _keyToken = 'auth_access_token';
-  static const String _keyRefreshToken = 'auth_refresh_token';
   static const String _keyUserId = 'auth_user_id';
   static const String _keyUserEmail = 'auth_user_email';
   static const String _keyUserName = 'auth_user_name';
 
   final SharedPreferences _prefs;
 
-  AuthLocalDataSource(this._prefs);
+  /// Holds the tokens, under the keys `AuthInterceptor` reads.
+  final SecureStorage _secureStorage;
+
+  AuthLocalDataSource(this._prefs, this._secureStorage);
 
   Future<void> saveSession({
     required AuthTokenModel token,
     required AuthUserModel user,
   }) async {
-    await _prefs.setString(_keyToken, token.accessToken);
-    await _prefs.setString(_keyRefreshToken, token.refreshToken);
+    await _secureStorage.write(
+      CleanCodeStorageKeys.accessToken,
+      token.accessToken,
+    );
+    await _secureStorage.write(
+      CleanCodeStorageKeys.refreshToken,
+      token.refreshToken,
+    );
     await _prefs.setString(_keyUserId, user.id);
     await _prefs.setString(_keyUserEmail, user.email);
     await _prefs.setString(_keyUserName, user.name);
   }
 
-  bool hasValidSession() {
-    final token = _prefs.getString(_keyToken);
-    return token != null && token.isNotEmpty;
-  }
-
-  String? getAccessToken() => _prefs.getString(_keyToken);
+  /// The cached user marks an active session; it is cleared with the tokens.
+  bool hasValidSession() => getCachedUser() != null;
 
   AuthUserModel? getCachedUser() {
     final id = _prefs.getString(_keyUserId);
@@ -50,8 +53,8 @@ class AuthLocalDataSource {
   }
 
   Future<void> clearSession() async {
-    await _prefs.remove(_keyToken);
-    await _prefs.remove(_keyRefreshToken);
+    await _secureStorage.delete(CleanCodeStorageKeys.accessToken);
+    await _secureStorage.delete(CleanCodeStorageKeys.refreshToken);
     await _prefs.remove(_keyUserId);
     await _prefs.remove(_keyUserEmail);
     await _prefs.remove(_keyUserName);

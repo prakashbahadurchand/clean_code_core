@@ -17,6 +17,7 @@ class FirebaseCrashlyticsManager {
   static final FirebaseCrashlytics _crashlytics = FirebaseCrashlytics.instance;
   static FlutterExceptionHandler? _prevFlutterErrorHandler;
   static ErrorCallback? _prevPlatformErrorHandler;
+  static bool _handlersInstalled = false;
 
   /// Initializes Crashlytics exception handlers for Flutter errors and platform errors.
   static Future<void> initialize({bool enableInDev = false}) async {
@@ -24,6 +25,10 @@ class FirebaseCrashlyticsManager {
     await _crashlytics.setCrashlyticsCollectionEnabled(shouldEnable);
 
     if (shouldEnable) {
+      // A second call would chain the handlers to themselves.
+      if (_handlersInstalled) return;
+      _handlersInstalled = true;
+
       // Preserve the previous handler so framework default logging is retained.
       _prevFlutterErrorHandler = FlutterError.onError;
       FlutterError.onError = (FlutterErrorDetails details) {
@@ -52,14 +57,12 @@ class FirebaseCrashlyticsManager {
   /// Restores the previous error handlers that were in place before
   /// [initialize] was called. Safe to call when not initialized.
   static void dispose() {
-    if (_prevFlutterErrorHandler != null) {
-      FlutterError.onError = _prevFlutterErrorHandler;
-      _prevFlutterErrorHandler = null;
-    }
-    if (_prevPlatformErrorHandler != null) {
-      PlatformDispatcher.instance.onError = _prevPlatformErrorHandler;
-      _prevPlatformErrorHandler = null;
-    }
+    if (!_handlersInstalled) return;
+    _handlersInstalled = false;
+    FlutterError.onError = _prevFlutterErrorHandler;
+    _prevFlutterErrorHandler = null;
+    PlatformDispatcher.instance.onError = _prevPlatformErrorHandler;
+    _prevPlatformErrorHandler = null;
   }
 
   /// Sets user identifier attached to crash logs.

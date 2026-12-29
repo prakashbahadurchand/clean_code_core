@@ -38,11 +38,14 @@ class EmailVerificationCubit extends FormCubit<EmailVerificationState> {
   Future<void> resendCode() async {
     if (!state.canResend) return;
     _startCountdown();
-    await _forgotPasswordUseCase(
+    final result = await _forgotPasswordUseCase(
       ForgotPasswordRequestModel(email: state.email),
     );
-    emitEffect(
-      const ShowToastEffect('A fresh verification code has been dispatched.'),
+    result.when(
+      success: (_) => emitEffect(
+        const ShowToastEffect('A fresh verification code has been dispatched.'),
+      ),
+      error: (failure) => emitEffect(ShowToastEffect(failure.errorMessage)),
     );
   }
 

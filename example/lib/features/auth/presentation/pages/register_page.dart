@@ -1,3 +1,4 @@
+import 'package:clean_code_core_example/features/auth/presentation/blocs/auth_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:clean_code_core/clean_code_core.dart';
 import 'package:clean_code_core_example/config/config.dart';
@@ -37,6 +38,7 @@ class _RegisterForm extends StatelessWidget {
         child: ReactiveFormListener<RegisterCubit, RegisterState>(
           successMessage: 'Account created successfully!',
           onSuccess: (context, state) {
+            context.read<AuthCubit>().checkAuthStatus();
             context.router.push(
               EmailVerificationRoute(email: state.email.value),
             );

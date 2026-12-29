@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../widgets/app_error_view.dart';
 import 'ui_state.dart';
 
 /// A reactive widget that listens to a [StateStreamable] emitting [UiState<T>]
@@ -11,7 +12,7 @@ import 'ui_state.dart';
 ///   bloc: productListCubit,
 ///   onSuccess: (context, products) => ListView.builder(...),
 ///   onLoading: (context) => const Center(child: CircularProgressIndicator()),
-///   onFailure: (context, error) => Center(child: Text(error)),
+///   onRetry: productListCubit.retry,
 /// )
 /// ```
 class UiStateBuilder<B extends StateStreamable<UiState<T>>, T>
@@ -20,6 +21,9 @@ class UiStateBuilder<B extends StateStreamable<UiState<T>>, T>
   final Widget Function(BuildContext context, T data) onSuccess;
   final Widget Function(BuildContext context)? onLoading;
   final Widget Function(BuildContext context, String message)? onFailure;
+
+  /// Adds a retry button to the default failure view, e.g. `cubit.retry`.
+  final VoidCallback? onRetry;
   final Widget Function(BuildContext context)? onInitial;
   final Widget Function(BuildContext context, String? message)? onEmpty;
   final bool Function(T data)? isEmpty;
@@ -30,6 +34,7 @@ class UiStateBuilder<B extends StateStreamable<UiState<T>>, T>
     required this.onSuccess,
     this.onLoading,
     this.onFailure,
+    this.onRetry,
     this.onInitial,
     this.onEmpty,
     this.isEmpty,
@@ -47,23 +52,7 @@ class UiStateBuilder<B extends StateStreamable<UiState<T>>, T>
                 const Center(child: CircularProgressIndicator()),
           UiFailure<T>(:final message) =>
             onFailure?.call(context, message) ??
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.error_outline_rounded,
-                          size: 48,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(message, textAlign: TextAlign.center),
-                      ],
-                    ),
-                  ),
-                ),
+                AppErrorView(message: message, onRetry: onRetry),
           UiSuccess<T>(:final data) => _buildSuccess(context, data),
         };
       },

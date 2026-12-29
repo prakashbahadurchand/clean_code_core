@@ -1,21 +1,23 @@
-import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import '../../form/bloc_status.dart';
+import '../../network/failure_mapper.dart';
+import '../../network/failures.dart';
 import '../../network/result.dart';
+import '../base/cubit_mixins.dart';
 import 'paginated_state.dart';
 
 /// Base enterprise Paginated Cubit that integrates [PagingController] with BLoC state,
 /// automated debounce search, dynamic filtering, pull-to-refresh, optimistic item mutations,
 /// out-of-order race condition guards, Dio [CancelToken] aborts, and error retries.
-abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
+abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>>
+    with DebouncedActionMixin {
   final int pageSize;
   final int firstPageKey;
   final Duration debounceDuration;
 
   late final PagingController<int, T> pagingController;
-  Timer? _debounceTimer;
   CancelToken? _currentCancelToken;
   int _activeRequestId = 0;
 
@@ -26,11 +28,15 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
     F? initialFilter,
   }) : super(PaginatedState.initial(initialFilter: initialFilter)) {
     pagingController = PagingController<int, T>(
-      getNextPageKey: (state) => state.items.length >= pageSize
-          ? (state.keys.isNotEmpty ? state.keys.last : firstPageKey) + 1
-          : null,
+      getNextPageKey: _nextPageKey,
       fetchPage: (pageKey) => loadPage(pageKey),
     );
+  }
+
+  int? _nextPageKey(PagingState<int, T> paging) {
+    final keys = paging.keys;
+    if (keys.isEmpty) return firstPageKey;
+    return state.isLastPage ? null : keys.last + 1;
   }
 
   /// Abstract contract for subclasses to implement the actual data source call.
@@ -48,11 +54,12 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
 
   /// Triggered whenever the user types in the search field. Automatically debounced.
   void onSearchChanged(String query) {
-    if (state.searchQuery == query) return;
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(debounceDuration, () {
-      if (isClosed) return;
-      emit(state.copyWith(searchQuery: query.trim(), totalLoaded: 0));
+    // Cancel first: typing back to the applied query must drop the pending one.
+    cancelDebounced();
+    final trimmed = query.trim();
+    if (state.searchQuery == trimmed) return;
+    runDebounced(debounceDuration, () {
+      emit(state.copyWith(searchQuery: trimmed, totalLoaded: 0));
       refresh();
     });
   }
@@ -66,7 +73,7 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
 
   /// Clears search query and resets filter to default.
   void resetFilters({F? defaultFilter}) {
-    _debounceTimer?.cancel();
+    cancelDebounced();
     emit(
       state.copyWith(searchQuery: '', filter: defaultFilter, totalLoaded: 0),
     );
@@ -75,10 +82,15 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
 
   /// Refreshes the paging controller, aborts in-flight requests, and resets to [firstPageKey].
   void refresh() {
+    if (isClosed) return;
     _abortInFlightRequest();
-    if (!isClosed) {
-      emit(state.copyWith(status: const BlocStatus.loading(), totalLoaded: 0));
-    }
+    emit(
+      state.copyWith(
+        status: const BlocStatus.loading(),
+        totalLoaded: 0,
+        isLastPage: false,
+      ),
+    );
     pagingController.refresh();
   }
 
@@ -90,57 +102,73 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
   // ── In-Memory Optimistic UI Mutations ─────────────────────────────────────
 
   /// Inserts a newly created item into the list without requiring a full network refetch.
+  ///
+  /// Out-of-range indexes append to the end of the list.
   void insertItem(T item, [int index = 0]) {
-    final updated = List<T>.of(currentItems);
-    if (index >= 0 && index <= updated.length) {
-      updated.insert(index, item);
-    } else {
-      updated.add(item);
+    final pages = _copyPages();
+    if (pages.isEmpty) {
+      return _setPages([
+        [item],
+      ]);
     }
-    _syncItems(updated);
+    var offset = index;
+    if (offset >= 0) {
+      for (final page in pages) {
+        if (offset <= page.length) {
+          page.insert(offset, item);
+          return _setPages(pages);
+        }
+        offset -= page.length;
+      }
+    }
+    pages.last.add(item);
+    _setPages(pages);
   }
 
   /// Updates an item in-place matching the [matcher] predicate.
   void updateItem(bool Function(T item) matcher, T updatedItem) {
-    final updated = List<T>.of(currentItems);
-    final idx = updated.indexWhere(matcher);
-    if (idx != -1) {
-      updated[idx] = updatedItem;
-      _syncItems(updated);
+    final pages = _copyPages();
+    for (final page in pages) {
+      final index = page.indexWhere(matcher);
+      if (index != -1) {
+        page[index] = updatedItem;
+        return _setPages(pages);
+      }
     }
   }
 
   /// Removes an item in-place matching the [matcher] predicate.
   void removeItem(bool Function(T item) matcher) {
-    final updated = List<T>.of(currentItems);
-    final idx = updated.indexWhere(matcher);
-    if (idx != -1) {
-      updated.removeAt(idx);
-      _syncItems(updated);
+    final pages = _copyPages();
+    for (final page in pages) {
+      final index = page.indexWhere(matcher);
+      if (index != -1) {
+        page.removeAt(index);
+        return _setPages(pages);
+      }
     }
   }
 
-  void _syncItems(List<T> newItems) {
-    final currentVal = pagingController.value;
-    final key = currentVal.keys.isNotEmpty
-        ? currentVal.keys.first
-        : firstPageKey;
-    pagingController.value = PagingState<int, T>(
-      pages: [newItems],
-      keys: [key],
-      error: currentVal.error,
-      hasNextPage: currentVal.hasNextPage,
+  List<List<T>> _copyPages() => [
+    for (final page in pagingController.value.pages) List<T>.of(page),
+  ];
+
+  /// Keeps page boundaries and keys intact, so the next page key stays right.
+  void _setPages(List<List<T>> pages) {
+    if (isClosed) return;
+    final current = pagingController.value;
+    pagingController.value = current.copyWith(
+      pages: pages,
+      keys: current.keys.isEmpty ? [firstPageKey] : current.keys,
     );
-    if (!isClosed) {
-      emit(state.copyWith(totalLoaded: newItems.length));
-    }
+    emit(state.copyWith(totalLoaded: currentItems.length));
   }
 
   // ── Page Loading & Concurrency Safety ────────────────────────────────────
 
   void _abortInFlightRequest() {
     _currentCancelToken?.cancel('Superseded by a new query or refresh action');
-    _currentCancelToken = CancelToken();
+    _currentCancelToken = null;
     _activeRequestId++;
   }
 
@@ -156,13 +184,18 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
     final cancelToken = CancelToken();
     _currentCancelToken = cancelToken;
 
-    final result = await fetchPageData(
-      pageKey: pageKey,
-      pageSize: pageSize,
-      searchQuery: state.searchQuery,
-      filter: state.filter,
-      cancelToken: cancelToken,
-    );
+    Result<List<T>> result;
+    try {
+      result = await fetchPageData(
+        pageKey: pageKey,
+        pageSize: pageSize,
+        searchQuery: state.searchQuery,
+        filter: state.filter,
+        cancelToken: cancelToken,
+      );
+    } catch (error) {
+      result = Result.error(FailureMapper.fromError(error));
+    }
 
     // If a newer search query or refresh was triggered, discard this stale response.
     if (requestId != _activeRequestId || isClosed) {
@@ -196,16 +229,26 @@ abstract class PaginatedCubit<T, F> extends Cubit<PaginatedState<T, F>> {
         if (!isClosed) {
           emit(state.copyWith(status: BlocStatus.failure(errorMsg)));
         }
-        throw Exception(errorMsg);
+        throw PageLoadException(appError);
       },
     );
   }
 
   @override
   Future<void> close() {
-    _debounceTimer?.cancel();
     _currentCancelToken?.cancel('Cubit disposed');
     pagingController.dispose();
     return super.close();
   }
+}
+
+/// Raised by [PaginatedCubit.loadPage] so the paging widgets can show the
+/// message of the underlying [failure].
+class PageLoadException implements Exception {
+  const PageLoadException(this.failure);
+
+  final Failure failure;
+
+  @override
+  String toString() => failure.errorMessage;
 }

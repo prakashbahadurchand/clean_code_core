@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 /// Base class for all data-layer exceptions.
-abstract class AppException implements Exception, Equatable {
+abstract class AppException extends Equatable implements Exception {
   const AppException();
 
   @override

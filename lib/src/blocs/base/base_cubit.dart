@@ -1,6 +1,6 @@
-import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'clean_code_effects.dart';
+import 'cubit_mixins.dart';
 
 /// Enterprise base Cubit with lifecycle-safe emit and one-shot side-effect stream.
 ///
@@ -21,33 +21,12 @@ import 'clean_code_effects.dart';
 ///   }
 /// }
 /// ```
-abstract class BaseCubit<S> extends Cubit<S> implements CleanCodeEffectEmitter {
+abstract class BaseCubit<S> extends Cubit<S>
+    with SafeEmitMixin<S>, EffectEmitterMixin<CleanCodeEffect>
+    implements CleanCodeEffectEmitter {
   BaseCubit(super.initialState);
-
-  final StreamController<CleanCodeEffect> _effectController =
-      StreamController<CleanCodeEffect>.broadcast();
 
   /// Stream of one-shot side-effects consumed by [CleanCodeEffectListener].
   @override
-  Stream<CleanCodeEffect> get effectStream => _effectController.stream;
-
-  /// Lifecycle-safe emit — prevents [StateError] when cubit is already closed.
-  void safeEmit(S newState) {
-    if (!isClosed) {
-      emit(newState);
-    }
-  }
-
-  /// Fires a one-shot [CleanCodeEffect] to the UI layer without polluting BLoC state.
-  void emitEffect(CleanCodeEffect effect) {
-    if (!_effectController.isClosed) {
-      _effectController.add(effect);
-    }
-  }
-
-  @override
-  Future<void> close() {
-    unawaited(_effectController.close());
-    return super.close();
-  }
+  Stream<CleanCodeEffect> get effectStream => effects;
 }
