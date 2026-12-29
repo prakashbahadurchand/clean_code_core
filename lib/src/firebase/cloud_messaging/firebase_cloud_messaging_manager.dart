@@ -26,11 +26,13 @@ class FirebaseCloudMessagingManager {
   static Future<NotificationSettings> initialize({
     void Function(RemoteMessage message)? onForegroundMessage,
     void Function(RemoteMessage message)? onMessageOpenedApp,
+    BackgroundMessageHandler onBackgroundMessage =
+        firebaseMessagingBackgroundHandler,
   }) async {
     final settings = await requestPermission();
 
     // Register background message handler
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    FirebaseMessaging.onBackgroundMessage(onBackgroundMessage);
 
     // Cancel existing listeners before re-subscribing
     _foregroundMessageSubscription?.cancel();

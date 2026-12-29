@@ -3,7 +3,7 @@
 [![Flutter](https://img.shields.io/badge/Flutter-%2302569B.svg?style=for-the-badge&logo=Flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/dart-%230175C2.svg?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-[![Clean Architecture](https://img.shields.io/badge/Architecture-Clean%20%26%20SOLID-success?style=for-the-badge)](#-clean-architecture-principles)
+[![Clean Architecture](https://img.shields.io/badge/Architecture-Clean%20%26%20SOLID-success?style=for-the-badge)](#-key-architectural-highlights)
 
 **`clean_code_core`** is an enterprise-grade, **pure Flutter pub.dev package** built on **Clean Architecture**, **SOLID principles**, and **zero-boilerplate reactive workflows**. It serves as a plug-and-play architectural foundation across all production Flutter applications. 🏗️⚡
 
@@ -22,7 +22,7 @@
   - [🎨 5. Design System, Tokens & Theme Builder](#-5-design-system-tokens--theme-builder)
   - [💰 6. AdMob Monetization & Cross-Promotion Engine](#-6-admob-monetization--cross-promotion-engine)
   - [🔥 7. Firebase & Observability Suite](#-7-firebase--observability-suite)
-  - [🪟 8. UI Components & Overlays (`Toast`, `LoadingOverlay`, `FilePreview`)](#-8-ui-components--overlays-toast-loadingoverlay-filepreview)
+  - [🪟 8. UI Components & Overlays](#-8-ui-components--overlays)
   - [🧪 9. Mock Data Generator (`Fake`)](#-9-mock-data-generator-fake)
   - [🪄 10. Extensions & Helpers](#-10-extensions--helpers)
   - [🧰 11. Services, Storage & Network Extras](#-11-services-storage--network-extras)
@@ -64,6 +64,9 @@ Version 2 needs Flutter 3.50.1+ and an app that uses
 `package:flutter/material.dart`. Migrate with
 `dart fix --apply --code=migrate_design_widgets`, or stay on version 1.
 
+On Android, set `minSdk = 28` in `android/app/build.gradle.kts`, which
+`flutter_pdfview` requires. In-app updates work on Android only.
+
 Import into your application:
 ```dart
 import 'package:clean_code_core/clean_code_core.dart';
@@ -86,7 +89,7 @@ lib/
       ├── fake_data/   🧪 Comprehensive Mock & Placeholder Generator (`Fake`)
       ├── firebase/    🔥 Crashlytics, Analytics, Cloud Messaging
       ├── form/        📝 Reactive Form Engine, Fields Suite, Validators, Widgets
-      ├── loggers/     🪵 Ansi Color Loggers (REST, GraphQL, Supabase, Flutter)
+      ├── loggers/     🪵 FlutterLogger & logDebug/logInfo/logWarn/logError
       ├── network/     🌐 Result<T>, Failure, FailureMapper, AuthInterceptor, DioClient, NetworkInfo, GraphQLLoggerLink
       ├── routing/     🗺️ CleanCodeRouteGuard & CleanCodeRouteObserver
       ├── services/    🛎️ PermissionService, ImagePickerService, FilePickerService, LocalNotificationService
@@ -552,8 +555,8 @@ final link = Link.from([
 DevtoolsLogger.instance.hookFlutterLogger();
 ```
 
-`DevtoolsGraphqlLink` redacts passwords, tokens and cookies before storing them
-and adds a one-line summary of each operation to the Logger tab.
+Both redact passwords, tokens and cookies before storing them; add your own field
+names with `sensitiveKeys`. `DevtoolsGraphqlLink` also adds a one-line summary of each operation to the Logger tab.
 
 #### Included Inspectors:
 * 🌐 **Network Inspector**: Real-time logging of HTTP headers, queries, payloads, and response times.
@@ -615,7 +618,7 @@ FirebaseAnalyticsManager.logEvent(name: 'purchase_success', parameters: {'amount
 FirebaseCrashlyticsManager.recordError(exception, stackTrace, reason: 'Network failure');
 
 // Cloud Messaging
-FirebaseCloudMessagingManager.initialize();
+FirebaseCloudMessagingManager.initialize(onBackgroundMessage: myBackgroundHandler);
 ```
 
 ---
@@ -733,7 +736,7 @@ A complete enterprise-grade sample application demonstrating all patterns can be
 
 ```bash
 cd example
-flutter run -t lib/main_dev.dart
+flutter run --flavor dev -t lib/main_dev.dart
 ```
 
 ---
@@ -743,7 +746,7 @@ flutter run -t lib/main_dev.dart
 ```bash
 flutter analyze
 flutter test
-cd example && flutter analyze
+cd example && flutter analyze && flutter test
 ```
 
 ---

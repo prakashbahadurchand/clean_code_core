@@ -1,10 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
+
+import 'local_image_io.dart'
+    if (dart.library.js_interop) 'local_image_web.dart';
 
 /// Supported source types for previewing files.
 enum FileSourceType { network, file, asset }
@@ -380,8 +382,8 @@ class _FilePreviewContainerState extends State<FilePreviewContainer> {
         break;
 
       case FileSourceType.file:
-        imageWidget = Image.file(
-          File(widget.filePath),
+        imageWidget = Image(
+          image: localImage(widget.filePath),
           fit: BoxFit.contain,
           errorBuilder: (_, error, _) =>
               _buildError(error, 'Local image file not found'),

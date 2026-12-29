@@ -12,6 +12,11 @@ topics:
   - devtools
   - firebase
 
+platforms:
+  android:
+  ios:
+  web:
+
 environment:
   sdk: ^3.14.0
   flutter: ">=3.50.1"

@@ -16,7 +16,8 @@ android {
 
     defaultConfig {
         applicationId = "com.prakashbahadurchand.clean_code_core_example"
-        minSdk = flutter.minSdkVersion
+        // Required by flutter_pdfview.
+        minSdk = 28
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
