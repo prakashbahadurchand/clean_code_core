@@ -1,9 +1,10 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:faker/faker.dart' as f;
 import 'package:material_ui/material_ui.dart';
+
+import 'temp_file_io.dart' if (dart.library.js_interop) 'temp_file_web.dart';
 
 /// A comprehensive, full-featured fake data generator utility (`Fake`) designed for
 /// unit testing, widget testing, mock models, UI placeholders, network simulation,
@@ -109,7 +110,7 @@ class Fake {
     ]);
   }
 
-  /// Creates a temporary image [File] on local disk.
+  /// Creates a temporary image [File] on local disk. Not supported on the web.
   static Future<File> imageFile({
     String? filename,
     int width = 100,
@@ -117,11 +118,10 @@ class Fake {
     Color color = Colors.blue,
   }) async {
     final bytes = await imageMemory(width: width, height: height, color: color);
-    final tempDir = Directory.systemTemp;
-    final file = File(
-      '${tempDir.path}/${filename ?? "fake_img_${DateTime.now().millisecondsSinceEpoch}.png"}',
+    return writeTempFile(
+      filename ?? 'fake_img_${DateTime.now().millisecondsSinceEpoch}.png',
+      bytes,
     );
-    return file.writeAsBytes(bytes);
   }
 
   // ===========================================================================

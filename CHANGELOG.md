@@ -5,11 +5,18 @@
   * **Breaking change**: Uses `material_ui` instead of the deprecated `package:flutter/material.dart`. Types such as `ThemeData` differ between the two, so migrate your app with `dart fix --apply --code=migrate_design_widgets`.
   * Upgraded to `bloc` 9.2.3 and `flutter_bloc` 9.1.4.
   * The example builds with Android Gradle Plugin 9.3.1, Gradle 9.5.0 and Kotlin 2.4.20.
+  * Android apps need `minSdk = 28`, as `flutter_pdfview` 2 requires. This was already the case and is now documented.
+  * Declares Android, iOS and web support; pub.dev listed Android only.
+  * No longer uses `dart:io` on the web: `FilePreviewContainer` shows picked images there, and the App Data tab explains that it is unavailable.
 * **Widgets**:
   * **Fix**: `LoadingOverlay` now blocks back navigation, as documented.
   * **Fix**: Desktop toasts can be swiped away in both directions; right-aligned ones only moved toward the center.
   * **Fix**: Long lists scroll inside `showAppBottomSheet` instead of overflowing.
   * **Fix**: `ReactiveSwitch` shows its validation error.
+* **DevTools**:
+  * **Fix**: `DevtoolsNetworkInspectorInterceptor` redacts passwords, tokens and other sensitive values from URLs, bodies and extras, not only from some headers. Add your own field names with `sensitiveKeys`.
+* **Firebase**:
+  * **Fix**: `FirebaseCloudMessagingManager.initialize` takes `onBackgroundMessage`; it used to replace the app's own background handler.
 * **Extensions**:
   * **Fix**: `num.compact` returns `1.0M` for 999,950 instead of `1000.0K`.
 

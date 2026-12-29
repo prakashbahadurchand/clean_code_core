@@ -23,10 +23,10 @@ library;
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../network/graphql_log_utils.dart';
 import 'devtools_pretty.dart';
 
 /* -------------------------------------------------------------------------- */
@@ -71,6 +71,11 @@ class DevtoolsNetworkInspectorController extends ChangeNotifier {
   }
 }
 
+/// Records requests for the network inspector.
+///
+/// Passwords, tokens and other sensitive values are redacted from headers,
+/// URLs, bodies and extras before they are stored. The request itself is not
+/// changed.
 class DevtoolsNetworkInspectorInterceptor extends Interceptor {
   DevtoolsNetworkInspectorInterceptor({
     required this.controller,
@@ -79,6 +84,7 @@ class DevtoolsNetworkInspectorInterceptor extends Interceptor {
     this.captureRequestBody = true,
     this.captureResponseBody = true,
     this.maxBodyChars = 25000,
+    this.sensitiveKeys = const {},
   });
 
   final DevtoolsNetworkInspectorController controller;
@@ -88,6 +94,9 @@ class DevtoolsNetworkInspectorInterceptor extends Interceptor {
   final bool captureRequestBody;
   final bool captureResponseBody;
   final int maxBodyChars;
+
+  /// Extra, case-insensitive field names to redact.
+  final Set<String> sensitiveKeys;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -102,12 +111,10 @@ class DevtoolsNetworkInspectorInterceptor extends Interceptor {
         startedAt: now,
         method: options.method,
         baseUrl: options.baseUrl,
-        path: options.path,
-        uri: options.uri,
-        queryParameters: Map<String, dynamic>.from(options.queryParameters),
-        requestHeaders: captureHeaders
-            ? _sanitizeHeaders(options.headers)
-            : const {},
+        path: _redactPath(options.path),
+        uri: _redactUri(options.uri),
+        queryParameters: _redactMap(options.queryParameters),
+        requestHeaders: captureHeaders ? _redactMap(options.headers) : const {},
         requestContentType: options.contentType?.toString(),
         requestBody: captureRequestBody ? _safeBody(options.data) : null,
         requestExtra: _safeExtras(options.extra),
@@ -135,7 +142,7 @@ class DevtoolsNetworkInspectorInterceptor extends Interceptor {
         statusCode: response.statusCode,
         statusMessage: response.statusMessage,
         responseHeaders: captureHeaders
-            ? _sanitizeHeaders(response.headers.map)
+            ? _redactMap(response.headers.map)
             : const {},
         responseBody: captureResponseBody ? _safeBody(response.data) : null,
         isSuccess:
@@ -164,7 +171,7 @@ class DevtoolsNetworkInspectorInterceptor extends Interceptor {
         statusCode: err.response?.statusCode,
         statusMessage: err.response?.statusMessage,
         responseHeaders: captureHeaders
-            ? _sanitizeHeaders(err.response?.headers.map ?? const {})
+            ? _redactMap(err.response?.headers.map ?? const {})
             : const {},
         responseBody: captureResponseBody
             ? _safeBody(err.response?.data)
@@ -186,89 +193,113 @@ class DevtoolsNetworkInspectorInterceptor extends Interceptor {
     }
   }
 
-  String _makeId(DateTime now, RequestOptions o) =>
-      '${now.microsecondsSinceEpoch}_${o.method}_${o.uri}';
+  static int _lastId = 0;
 
   String _findId(RequestOptions o, [DateTime? now]) {
     final existing = o.extra['_devtools_inspector_id']?.toString();
     if (existing != null) return existing;
-    final id = _makeId(now ?? DateTime.now(), o);
+    final id = '${(now ?? DateTime.now()).microsecondsSinceEpoch}_${++_lastId}';
     o.extra['_devtools_inspector_id'] = id;
     return id;
   }
 
-  Map<String, dynamic> _sanitizeHeaders(Map<dynamic, dynamic> raw) {
-    final out = <String, dynamic>{};
-    for (final MapEntry(key: k, value: v) in raw.entries) {
-      final key = k.toString();
-      final lk = key.toLowerCase();
-      if (lk.contains('authorization') ||
-          lk.contains('token') ||
-          lk.contains('cookie')) {
-        out[key] = _maskValue(v);
-      } else {
-        out[key] = v;
-      }
-    }
-    return out;
+  Object? _redact(Object? value) =>
+      redactSensitive(value, extraKeys: sensitiveKeys);
+
+  Object? _redactField(String name, Object? value) =>
+      (_redact({name: value})! as Map)[name];
+
+  Map<String, dynamic> _redactMap(Map<dynamic, dynamic> value) =>
+      _redact(value)! as Map<String, dynamic>;
+
+  /// Redacts `name=value` pairs, leaving the encoding of the others untouched.
+  String _redactQuery(String query) => query
+      .split('&')
+      .map((pair) {
+        final eq = pair.indexOf('=');
+        if (eq == -1) return pair;
+        final name = pair.substring(0, eq);
+        final value = pair.substring(eq + 1);
+        String decoded;
+        try {
+          decoded = Uri.decodeQueryComponent(name);
+        } catch (_) {
+          decoded = name;
+        }
+        return '$name=${_redactField(decoded, value)}';
+      })
+      .join('&');
+
+  String _redactPath(String path) {
+    final start = path.indexOf('?');
+    return start == -1
+        ? path
+        : '${path.substring(0, start + 1)}${_redactQuery(path.substring(start + 1))}';
   }
 
-  String _maskValue(dynamic v) {
-    final s = v?.toString() ?? '';
-    if (s.length <= 10) return '***';
-    return '${s.substring(0, 4)}…${s.substring(s.length - 3)}';
-  }
+  Uri _redactUri(Uri uri) =>
+      uri.hasQuery ? uri.replace(query: _redactQuery(uri.query)) : uri;
 
-  Map<String, dynamic> _safeExtras(Map<String, dynamic> extra) {
-    final out = <String, dynamic>{};
-    for (final MapEntry(key: k, value: v) in extra.entries) {
-      if (k == '_devtools_inspector_id') continue;
-      out[k] = _safeAny(v, 8000);
-    }
-    return out;
-  }
+  Map<String, dynamic> _safeExtras(Map<String, dynamic> extra) => {
+    for (final MapEntry(:key, :value) in extra.entries)
+      if (key != '_devtools_inspector_id')
+        key: _redactField(key, _safeAny(value, 8000)),
+  };
 
   dynamic _safeBody(dynamic data) => _safeAny(data, maxBodyChars);
 
   dynamic _safeAny(dynamic data, int limit) {
-    if (data == null) return null;
-    if (data is Uint8List) return '<bytes: ${data.length}>';
+    if (data == null || data is num || data is bool) return data;
     if (data is List<int>) return '<bytes: ${data.length}>';
 
     if (data is FormData) {
       return <String, dynamic>{
-        'fields': data.fields
-            .map<Map<String, dynamic>>((e) => {'name': e.key, 'value': e.value})
-            .toList(),
-        'files': data.files
-            .map<Map<String, dynamic>>(
-              (e) => {
-                'name': e.key,
-                'filename': e.value.filename,
-                'contentType': e.value.contentType?.toString(),
-                'length': e.value.length,
-              },
-            )
-            .toList(),
+        'fields': [
+          for (final MapEntry(:key, :value) in data.fields)
+            {'name': key, 'value': _redactField(key, value)},
+        ],
+        'files': [
+          for (final MapEntry(:key, :value) in data.files)
+            {
+              'name': key,
+              'filename': value.filename,
+              'contentType': value.contentType?.toString(),
+              'length': value.length,
+            },
+        ],
       };
     }
 
-    if (data is Map || data is List) {
+    if (data is String) return _truncate(_redactText(data), limit);
+
+    try {
+      // Encoding first also covers models that have a `toJson`.
+      final safe = _redact(jsonDecode(jsonEncode(data)));
+      final text = jsonEncode(safe);
+      return text.length > limit ? _truncate(text, limit) : safe;
+    } catch (_) {
+      return _truncate(_redact(data).toString(), limit);
+    }
+  }
+
+  static final RegExp _formEncoded = RegExp(
+    r'^[^\s=&{}<>]+=[^\s&]*(&[^\s&]*)*$',
+  );
+
+  String _redactText(String text) {
+    final trimmed = text.trimLeft();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       try {
-        final s = jsonEncode(data);
-        return (s.length > limit) ? '${s.substring(0, limit)}…' : data;
+        return jsonEncode(_redact(jsonDecode(text)));
       } catch (_) {
-        return data.toString();
+        return text;
       }
     }
-
-    if (data is String) {
-      return data.length > limit ? '${data.substring(0, limit)}…' : data;
-    }
-
-    final s = data.toString();
-    return s.length > limit ? '${s.substring(0, limit)}…' : s;
+    return _formEncoded.hasMatch(text) ? _redactQuery(text) : text;
   }
+
+  String _truncate(String text, int limit) =>
+      text.length > limit ? '${text.substring(0, limit)}…' : text;
 }
 
 @immutable
